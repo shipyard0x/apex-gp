@@ -1,0 +1,74 @@
+// APEX GP — static site + multiplayer relay (WebSocket at /ws)
+const http = require('http'), fs = require('fs'), path = require('path');
+const { WebSocketServer } = require('ws');
+const PORT = process.env.PORT || 8080;
+const PUB = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
+const HIDDEN = new Set(['/server.js', '/package.json', '/package-lock.json', '/deploy.sh', '/Dockerfile']);
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.json': 'application/json', '.ico': 'image/x-icon' };
+
+const server = http.createServer((req, res) => {
+  let p;
+  try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
+  if (p === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok'); return; }
+  if (p === '/') p = '/index.html';
+  if (HIDDEN.has(p) || p.startsWith('/node_modules') || p.split('/').some(x => x.startsWith('.'))) { res.writeHead(404).end('Not found'); return; }
+  const file = path.normalize(path.join(PUB, p));
+  if (!file.startsWith(PUB)) { res.writeHead(403).end(); return; }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found'); return; }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(data);
+  });
+});
+
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8 * 1024 });
+const rooms = new Map();             // code -> Map(id -> ws)
+let nextId = 1;
+const MAX_PER_ROOM = 16, MAX_MSGS_PER_SEC = 40;
+
+function leave(ws) {
+  if (!ws.room) return;
+  const r = rooms.get(ws.room);
+  if (r) {
+    r.delete(ws.id);
+    const out = JSON.stringify({ t: 'left', id: ws.id });
+    for (const o of r.values()) if (o.readyState === 1) o.send(out);
+    if (!r.size) rooms.delete(ws.room);
+  }
+  ws.room = null;
+}
+
+wss.on('connection', ws => {
+  ws.id = 'p' + (nextId++).toString(36).padStart(4, '0');
+  ws.room = null; ws.alive = true; ws.bucket = MAX_MSGS_PER_SEC; ws.last = null;
+  ws.on('pong', () => { ws.alive = true; });
+  ws.on('message', buf => {
+    if (--ws.bucket < 0) return;                       // simple flood guard
+    let m; try { m = JSON.parse(buf); } catch { return; }
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'join' && typeof m.room === 'string') {
+      const code = m.room.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+      if (!code) return;
+      leave(ws);
+      let r = rooms.get(code);
+      if (!r) { r = new Map(); rooms.set(code, r); }
+      if (r.size >= MAX_PER_ROOM) { ws.send(JSON.stringify({ t: 'full' })); return; }
+      r.set(ws.id, ws); ws.room = code;
+      ws.send(JSON.stringify({ t: 'hello', id: ws.id }));
+      for (const [id, o] of r) if (o !== ws && o.last) ws.send(JSON.stringify({ t: 'st', id, d: o.last }));
+    } else if (m.t === 'st' && ws.room && m.d && typeof m.d === 'object') {
+      ws.last = m.d;
+      const out = JSON.stringify({ t: 'st', id: ws.id, d: m.d });
+      for (const o of rooms.get(ws.room).values()) if (o !== ws && o.readyState === 1) o.send(out);
+    }
+  });
+  ws.on('close', () => leave(ws));
+});
+
+setInterval(() => { for (const ws of wss.clients) ws.bucket = MAX_MSGS_PER_SEC; }, 1000);
+setInterval(() => {
+  for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); }
+}, 15000);
+
+server.listen(PORT, () => console.log(`APEX GP running on http://localhost:${PORT}`));
