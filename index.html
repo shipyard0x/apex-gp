@@ -80,6 +80,9 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 <label for="wxSel">Weather</label>
 <select id="wxSel"></select>
 <p class="hint">Rain cuts grip by about a third; kerbs and white lines get very slippery. Changing starts dry and rain arrives after about a minute.</p>
+<label for="whSeg">Wheelies</label>
+<div class="seg" id="whSeg" role="radiogroup" aria-label="Wheelies"><button type="button" data-v="0" role="radio">Off — anti-wheelie</button><button type="button" data-v="1" role="radio">On — let me wheelie</button></div>
+<p class="hint" id="whHint"></p>
 <label for="steerSeg">Steering — pick one</label>
 <div class="seg" id="steerSeg" role="radiogroup" aria-label="Steering"><button type="button" data-v="mouse" role="radio">🖱 Mouse left / right</button><button type="button" data-v="keys" role="radio">⌨ A / D keys</button></div>
 <p class="hint" id="steerHint"></p>
@@ -188,14 +191,15 @@ function heightAt(x,z){const n=nearest(x,z);const hills=22*Math.sin(x*0.0031+1.3
   return{y:elevArr[n.i]-0.6+smooth(30,320,n.d)*(hills+10),d:n.d,i:n.i};}
 
 // ================= BIKE MODEL (physics) =================
-const G=9.81,M=227,HC=0.58,LR=0.73,LF=0.72,WB=1.45,RW=0.31,ETA=0.92,IE=0.06,RHO=1.2;
+const G=9.81,M=227,HC=0.58,LR=0.73,LF=0.72,WB=1.45,RW=0.31,ETA=0.92,IE=0.03,RHO=1.2;
 const RATIO=[15.6,12.3,10.1,8.5,7.2,6.15];
 const TQ=[[0,40],[3000,55],[6000,80],[9000,100],[12000,115],[14500,122],[16500,118],[18000,106],[21000,70]];
 function torque(r){for(let i=1;i<TQ.length;i++)if(r<=TQ[i][0]){const[a,b]=TQ[i-1],[c,d]=TQ[i];return b+(d-b)*(r-a)/(c-a);}return 70;}
 const B={};
 const I={thrRaw:0,lean:0,leanS:0,keyLean:0,lmb:false,rmb:false,rb:false,a:false,d:false};
 let steerMode='mouse';try{const v=localStorage.getItem('apexgp_steer');if(v==='keys'||v==='mouse')steerMode=v;}catch(e){}
-let tc=2,aw=true,cam=0,guide=true,muted=false,antiStall=true,diff=0,engType=0,sens=1;
+let tc=2,aw=true,cam=0,wh={t:0,d:0,best:0};try{if(localStorage.getItem('apexgp_aw')==='0')aw=false;wh.best=+localStorage.getItem('apexgp_whbest')||0;}catch(e){}
+let guide=true,muted=false,antiStall=true,diff=0,engType=0,sens=1;
 const WX={sunny:{name:'Sunny',cloud:0.3,rain:0},overcast:{name:'Overcast',cloud:0.9,rain:0},light:{name:'Light rain',cloud:1,rain:0.45},heavy:{name:'Heavy rain',cloud:1,rain:1},changing:{name:'Changing — rain rolls in',cloud:0.3,rain:0}};
 let wxKey='sunny';try{const k=localStorage.getItem('apexgp_wx');if(k&&WX[k])wxKey=k;}catch(e){}
 const W_={cloud:WX[wxKey].cloud,rain:WX[wxKey].rain,wet:WX[wxKey].rain>0?Math.min(1,0.4+WX[wxKey].rain):0,t:0};
@@ -299,14 +303,18 @@ function step(h){
   b.rearUse=Nr>1?Math.hypot(demR<0?(diff?demR*0.6:FxR):demR,FyR)/(muR*Nr):0;
   b.frontUse=Nf>1?Math.hypot(Ffb,FyF)/(muF*Nf):0;
   if(b.rearUse>(diff?TCT[tc]:Math.min(TCT[tc],0.92))&&Fd>0)b.tcCut=Math.max(0.1,b.tcCut-9*h);else b.tcCut=Math.min(1,b.tcCut+1.6*h);
-  if((aw||!diff)&&b.thw>0.05)b.awCut=Math.max(0.15,b.awCut-6*h);else b.awCut=Math.min(1,b.awCut+1.8*h);
+  if(aw&&b.thw>0.05)b.awCut=Math.max(0.15,b.awCut-6*h);
+  else if(!aw&&!diff&&b.thw>0.62)b.awCut=Math.max(0.2,b.awCut-(b.thw-0.62)*40*h); // Rookie wheelie assist: holds the balance point instead of looping
+  else b.awCut=Math.min(1,b.awCut+1.8*h);
   const CdA=(b.thr>0.25&&b.pf<0.05)?0.36:0.52;
   let Fx=FxR+FxF-0.5*RHO*CdA*b.v*b.v-(b.v>0.05?0.016*M*G:0)-M*G*slopeAt(b.s);
   if(surf===2&&b.v>0.05)Fx-=0.35*M*G;
   b.v+=Fx/M*h;if(b.v<0)b.v=0;
   b.ax+=(Fx/M-b.ax)*Math.min(1,h*30);
   if(b.thw>0||b.ax>G*LR/HC){const c=Math.cos(b.thw),s=Math.sin(b.thw);
-    b.ww+=(b.ax*(HC*c+LR*s)-G*(LR*c-HC*s))/(LR*LR+HC*HC)*h;b.ww*=1-1.5*h;b.thw+=b.ww*h;if(b.thw<=0){b.thw=0;b.ww=0;}}
+    b.ww+=(b.ax*(HC*c+LR*s)-G*(LR*c-HC*s))/(LR*LR+HC*HC)*h;b.ww*=1-1.5*h;b.thw+=b.ww*h;if(b.thw<=0){b.thw=0;b.ww=0;}
+    if(!diff&&b.thw>0.8){b.thw=0.8;b.ww=Math.min(b.ww,0);}}
+  if(b.thw>0.06&&b.v>2){wh.t+=h;wh.d+=b.v*h;}else if(wh.t>0){if(wh.t>1){const sc=wh.d;msg('WHEELIE  '+wh.t.toFixed(1)+' s · '+Math.round(sc)+' m'+(sc>wh.best?'  · NEW BEST':''),2.6,sc>wh.best?'#c77dff':'#ffd23f');if(sc>wh.best){wh.best=sc;try{localStorage.setItem('apexgp_whbest',sc);}catch(e){}}}wh.t=0;wh.d=0;}
   b.dB+=((-FxF+Math.min(Fbr,longMaxR))/M-b.dB)*Math.min(1,h*30);const dcl=b.dB,LS=0.85;
   if(b.ths>0||dcl>G*LS/HC){const c=Math.cos(b.ths),s=Math.sin(b.ths);
     b.ws+=(dcl*(HC*c+LS*s)-G*(LS*c-HC*s))/(LS*LS+HC*HC)*h;b.ws*=1-5*h;b.ths+=b.ws*h;if(b.ths<=0){b.ths=0;b.ws=0;}}
@@ -1164,6 +1172,7 @@ function hud(){
   if(mpNeedClick&&locked&&AC&&AC.state==='running')mpNeedClick=false;
   if(mpNeedClick&&started&&!paused){ctx.font=`700 ${24*u}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';const t='CLICK TO TAKE CONTROL + SOUND';const tw=ctx.measureText(t).width+50*u;
     rr(W/2-tw/2,H*0.62-28*u,tw,56*u,12*u,'rgba(255,59,59,.95)');ctx.fillStyle='#fff';ctx.fillText(t,W/2,H*0.62);}
+  if(wh.t>0.4){ctx.font=`800 ${26*u}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';const t='WHEELIE '+wh.t.toFixed(1)+' s · '+Math.round(wh.d)+' m';const tw=ctx.measureText(t).width+36*u;rr(W/2-tw/2,H*0.2-22*u,tw,44*u,10*u,'rgba(6,9,14,.75)');ctx.fillStyle='#ffd23f';ctx.fillText(t,W/2,H*0.2);}
   if(msgT>0&&msgText){ctx.globalAlpha=Math.min(1,msgT*2);ctx.font=`700 ${34*u}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';const mw=ctx.measureText(msgText).width+50*u;rr(W/2-mw/2,H*0.28-30*u,mw,60*u,10*u,'rgba(6,9,14,.8)');ctx.fillStyle=msgCol;ctx.fillText(msgText,W/2,H*0.28);ctx.globalAlpha=1;}
   if(!locked&&started&&!paused){ctx.font=`500 ${12*u}px ${FONT}`;ctx.fillStyle='rgba(255,255,255,.7)';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText('Pointer lock unavailable: throttle follows the mouse height, lean follows its side-to-side position',W/2,H-10*u);}
   ctx.restore();
@@ -1325,7 +1334,7 @@ addEventListener('keydown',e=>{
   if(c==='ControlLeft'||c==='ControlRight'||c==='ShiftLeft'||c==='ShiftRight')shiftDown();
   if(c==='KeyE')starter();
   if(c==='KeyQ'){tc=(tc+1)%4;msg('TRACTION CONTROL '+(tc||'OFF'),1.2);}
-  if(c==='KeyX'){aw=!aw;msg('ANTI-WHEELIE '+(aw?'ON':'OFF'),1.2);}
+  if(c==='KeyX'){aw=!aw;try{localStorage.setItem('apexgp_aw',aw?'1':'0');}catch(err){}msg(aw?'ANTI-WHEELIE ON':'WHEELIES ON — open the throttle hard in 1st/2nd',1.6);window.__paintWh&&window.__paintWh();}
   if(c==='KeyG'){diff=1-diff;try{localStorage.setItem('apexgp_diff',diff);}catch(e){}msg(diff?'PRO — full simulation':'ROOKIE — riding aids on',2);}
   if(c==='KeyV'){setEngine((engType+1)%ENGINES.length);try{localStorage.setItem('apexgp_eng',engType);}catch(e){}msg(ENGINES[engType].name,2.2);window.__fillBikes&&window.__fillBikes();}
   if(c==='KeyZ'){antiStall=!antiStall;msg('ANTI-STALL '+(antiStall?'ON — clutch is automatic at low speed':'OFF — full manual clutch'),2);}
@@ -1347,6 +1356,10 @@ function frame(t){
   applyWeather(started&&!paused?dt:0.016);updVisual(started&&!paused?dt:0.016);
   renderFrame();hud();updAudio(dt);requestAnimationFrame(frame);
 }
+{const seg=document.getElementById('whSeg'),hint=document.getElementById('whHint');
+  const paint=()=>{for(const b of seg.querySelectorAll('button')){const on=(b.dataset.v==='1')===!aw;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);}
+    hint.textContent=aw?'The electronics keep the front wheel down. X switches this while riding.':(diff?'PRO: full physics — give it too much and you will loop it. Rear brake (S) or easing off brings it down.':'ROOKIE: 1st or 2nd gear, snap the throttle open (mouse down) and hold. Wheelie control stops you looping it. Rear brake (S) brings it down. X switches this while riding.');};
+  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;aw=b.dataset.v!=='1';try{localStorage.setItem('apexgp_aw',aw?'1':'0');}catch(err){}paint();});paint();window.__paintWh=paint;}
 {const seg=document.getElementById('steerSeg'),hint=document.getElementById('steerHint');
   const paint=()=>{for(const b of seg.querySelectorAll('button')){const on=b.dataset.v===steerMode;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);}
     hint.textContent=steerMode==='keys'?'Hold A to lean left, D to lean right. The mouse is only throttle (up/down) and the buttons (clutch / front brake).':'Move the mouse left/right to lean, up/down for throttle. A / D are switched off.';};
