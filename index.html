@@ -28,7 +28,7 @@ select:focus-visible,input:focus-visible{outline:2px solid #ffd23f;outline-offse
 .slot{width:62px;color:#c9d3de}.rec{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.rec input[type=file]{flex:1;min-width:200px}.rpmf{display:flex;align-items:center;gap:6px;color:#8b98a8}.rpmf input{width:110px}
 [hidden]{display:none!important}
 .mphead{display:flex;justify-content:space-between;align-items:center;gap:8px}.mphead b{color:#ffd23f;font-size:16px}.pill{font-size:12px;padding:3px 10px;border-radius:99px;background:#2b3442;color:#c9d3de}.pill.on{background:#1f6f43;color:#fff}.or{color:#8b98a8}.bigcode{font-size:15px;color:#c9d3de}.bigcode span{font-size:30px;font-weight:700;color:#fff;letter-spacing:4px;margin-left:8px}#mpLink{flex:1;min-width:180px;font-size:14px}.hint b{color:#ffd23f}
-.mp{margin-top:0;margin-bottom:16px;display:grid;gap:6px;font-size:14px;padding:12px;border:1px solid #2b3442;border-radius:10px;background:#0f141c}.mp>label{color:#ffd23f;font-weight:700}button.hot,button.small.hot{background:#ff3b3b}#mpList{list-style:none;margin:0;padding:0;display:grid;gap:4px;color:#c9d3de}#mpList .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.mp{margin-top:0;margin-bottom:16px;display:grid;gap:6px;font-size:14px;padding:12px;border:1px solid #2b3442;border-radius:10px;background:#0f141c}.mp>label{color:#ffd23f;font-weight:700}button.hot,button.small.hot{background:#ff3b3b}.seg{display:flex;gap:6px;margin-top:6px}.seg button{margin:0;flex:1;min-height:46px;font-size:15px;background:#2b3442;border:2px solid transparent}.seg button.on{background:#1d2a1d;border-color:#3ddc84;color:#fff}#mpList{list-style:none;margin:0;padding:0;display:grid;gap:4px;color:#c9d3de}#mpList .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
 .chk{display:flex;align-items:center;gap:8px;color:#c9d3de!important;flex:1}.chk input{min-height:auto;width:20px;height:20px}button.small{margin:0;flex:none;min-height:44px;font-size:14px;padding:0 14px;background:#2b3442}input[type=range]{padding:0;min-height:44px;accent-color:#ff3b3b}
 .hint{margin:0;color:#8b98a8;font-size:13px;line-height:1.45}
 #pro{background:#1d2430;border:1px solid #3a4250}.btns{display:flex;gap:10px;flex-wrap:wrap}
@@ -58,7 +58,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 </div>
 <div class="grid">
 <div><span>Mouse ↓ / ↑</span><span>Open / close throttle</span></div>
-<div><span>Mouse ← → or A / D</span><span>Lean / body position</span></div>
+<div><span>Mouse ← → <i>or</i> A / D</span><span>Lean (choose which in the menu)</span></div>
 <div><span>Right click (hold)</span><span>Front brake, squeezes harder the longer you hold</span></div>
 <div><span>Left click (hold)</span><span>Clutch lever (eases out on release)</span></div>
 <div><span>Space</span><span>Upshift (quickshifter)</span></div>
@@ -80,7 +80,10 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 <label for="wxSel">Weather</label>
 <select id="wxSel"></select>
 <p class="hint">Rain cuts grip by about a third; kerbs and white lines get very slippery. Changing starts dry and rain arrives after about a minute.</p>
-<label for="sens">Steering sensitivity <span id="sensV"></span></label>
+<label for="steerSeg">Steering — pick one</label>
+<div class="seg" id="steerSeg" role="radiogroup" aria-label="Steering"><button type="button" data-v="mouse" role="radio">🖱 Mouse left / right</button><button type="button" data-v="keys" role="radio">⌨ A / D keys</button></div>
+<p class="hint" id="steerHint"></p>
+<label for="sens">Mouse steering sensitivity <span id="sensV"></span></label>
 <input type="range" id="sens" min="0.4" max="2" step="0.05" value="1">
 <label for="modelFile">Your own 3D bike model (.glb)</label>
 <div class="rec"><input type="file" id="modelFile" accept=".glb,model/gltf-binary"><select id="modelRot" aria-label="Model direction"><option value="0">Facing: auto</option><option value="2">Turn 180°</option><option value="1">Turn 90°</option><option value="3">Turn 270°</option></select></div>
@@ -191,6 +194,7 @@ const TQ=[[0,40],[3000,55],[6000,80],[9000,100],[12000,115],[14500,122],[16500,1
 function torque(r){for(let i=1;i<TQ.length;i++)if(r<=TQ[i][0]){const[a,b]=TQ[i-1],[c,d]=TQ[i];return b+(d-b)*(r-a)/(c-a);}return 70;}
 const B={};
 const I={thrRaw:0,lean:0,leanS:0,keyLean:0,lmb:false,rmb:false,rb:false,a:false,d:false};
+let steerMode='mouse';try{const v=localStorage.getItem('apexgp_steer');if(v==='keys'||v==='mouse')steerMode=v;}catch(e){}
 let tc=2,aw=true,cam=0,guide=true,muted=false,antiStall=true,diff=0,engType=0,sens=1;
 const WX={sunny:{name:'Sunny',cloud:0.3,rain:0},overcast:{name:'Overcast',cloud:0.9,rain:0},light:{name:'Light rain',cloud:1,rain:0.45},heavy:{name:'Heavy rain',cloud:1,rain:1},changing:{name:'Changing — rain rolls in',cloud:0.3,rain:0}};
 let wxKey='sunny';try{const k=localStorage.getItem('apexgp_wx');if(k&&WX[k])wxKey=k;}catch(e){}
@@ -241,7 +245,7 @@ function step(h){
   if(antiStall&&b.gear>0&&b.running){const wr=RATIO[b.gear-1]*b.v/RW*9.5493,r0=b.we*9.5493;if(wr<5500&&r0>wr)eng=Math.min(eng,clamp((r0-1800-b.thr*4500)/1200,0,1));}
   b.pf=I.rmb?Math.min(1,b.pf+h/0.8):Math.max(0,b.pf-h/0.12);
   b.pr=I.rb?Math.min(1,b.pr+h/0.4):Math.max(0,b.pr-h/0.15);
-  const kl=I.a?-1:I.d?1:0;I.keyLean+=(kl-I.keyLean)*Math.min(1,h*(kl?1.4:3));
+  const kl=steerMode!=='keys'?0:I.a?-1:I.d?1:0;I.keyLean+=(kl-I.keyLean)*Math.min(1,h*(kl?2.2:3.5));if(steerMode==='keys'){I.lean=0;I.leanS=0;}
   I.leanS+=(I.lean-I.leanS)*Math.min(1,h*5);
   if(lap.active)lap.t+=h;
   if(b.crashed>0){
@@ -1301,8 +1305,9 @@ document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockEl
   if(!locked&&started){paused=true;I.lmb=I.rmb=false;document.getElementById('sub').textContent='Paused';goBtn.textContent='CLICK TO RESUME';proBtn.style.display='none';ov.style.display='flex';}});
 addEventListener('mousemove',e=>{
   if(!started||paused)return;
-  if(locked){I.thrRaw=clamp(I.thrRaw+e.movementY/320,0,1);I.lean=clamp(I.lean+e.movementX*sens/950,-1,1);}
-  else{I.thrRaw=clamp((e.clientY/innerHeight-0.2)/0.65,0,1);I.lean=clamp((e.clientX/innerWidth-0.5)/(0.45/sens),-1,1);}
+  const mL=steerMode==='mouse';
+  if(locked){I.thrRaw=clamp(I.thrRaw+e.movementY/320,0,1);if(mL)I.lean=clamp(I.lean+e.movementX*sens/950,-1,1);}
+  else{I.thrRaw=clamp((e.clientY/innerHeight-0.2)/0.65,0,1);if(mL)I.lean=clamp((e.clientX/innerWidth-0.5)/(0.45/sens),-1,1);}
 });
 addEventListener('mousedown',e=>{if(!started||paused)return;if(e.button===0)I.lmb=true;if(e.button===2)I.rmb=true;});
 addEventListener('mouseup',e=>{if(e.button===0)I.lmb=false;if(e.button===2)I.rmb=false;});
@@ -1342,6 +1347,10 @@ function frame(t){
   applyWeather(started&&!paused?dt:0.016);updVisual(started&&!paused?dt:0.016);
   renderFrame();hud();updAudio(dt);requestAnimationFrame(frame);
 }
+{const seg=document.getElementById('steerSeg'),hint=document.getElementById('steerHint');
+  const paint=()=>{for(const b of seg.querySelectorAll('button')){const on=b.dataset.v===steerMode;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);}
+    hint.textContent=steerMode==='keys'?'Hold A to lean left, D to lean right. The mouse is only throttle (up/down) and the buttons (clutch / front brake).':'Move the mouse left/right to lean, up/down for throttle. A / D are switched off.';};
+  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;steerMode=b.dataset.v;I.lean=0;I.leanS=0;I.keyLean=0;try{localStorage.setItem('apexgp_steer',steerMode);}catch(err){}paint();});paint();}
 {const sel=document.getElementById('bikeSel'),hint=document.getElementById('bikeHint');
   const fill=()=>{sel.innerHTML=ENGINES.map((e,i)=>`<option value="${i}">${e.name}</option>`).join('');sel.value=String(engType);hint.textContent=ENGINES[engType].hint;};
   fill();sel.addEventListener('change',()=>{setEngine(+sel.value);try{localStorage.setItem('apexgp_eng',engType);}catch(e){}fill();});
