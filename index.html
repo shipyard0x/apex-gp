@@ -62,6 +62,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <p class="hint" id="diffHint"></p>
 </div>
 <section data-p="set" hidden>
+<label for="vol">Game volume <span id="volV"></span></label><input type="range" id="vol" min="0" max="100" step="5" value="100"><p class="hint">While riding: + and − change it, M mutes.</p>
 <label for="steerSeg">Steering</label>
 <div class="seg" id="steerSeg" role="radiogroup" aria-label="Steering"><button type="button" data-v="mouse" role="radio">Mouse</button><button type="button" data-v="keys" role="radio">A / D keys</button></div><p class="hint" id="steerHint"></p>
 <label for="sens">Mouse steering sensitivity <span id="sensV"></span></label><input type="range" id="sens" min="0.4" max="2" step="0.05" value="1">
@@ -76,7 +77,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <p class="hint" id="modelMsg">Optional. It's sized to fit automatically and saved in this browser.</p>
 </section>
 <section data-p="ctl" hidden><div class="grid">
-<div><span>Mouse down / up</span><span>Open / close throttle</span></div><div><span>Mouse sideways or A / D</span><span>Lean (pick one in Settings)</span></div><div><span>Right click</span><span>Front brake, hold for more</span></div><div><span>S</span><span>Rear brake</span></div><div><span>Space</span><span>Gear up</span></div><div><span>Ctrl or Shift</span><span>Gear down</span></div><div><span>Left click</span><span>Clutch</span></div><div><span>E</span><span>Start the engine</span></div><div><span>C / H</span><span>Camera / racing line</span></div><div><span>R</span><span>Back on track</span></div><div><span>Q / X / Z</span><span>Traction / anti-wheelie / anti-stall</span></div><div><span>V / M</span><span>Engine sound / mute</span></div><div><span>G / P</span><span>Rookie or Pro / effects</span></div><div><span>F / Esc</span><span>Fullscreen / menu</span></div></div>
+<div><span>Mouse down / up</span><span>Open / close throttle</span></div><div><span>Mouse sideways or A / D</span><span>Lean (pick one in Settings)</span></div><div><span>Right click</span><span>Front brake, hold for more</span></div><div><span>S</span><span>Rear brake</span></div><div><span>Space</span><span>Gear up</span></div><div><span>Ctrl or Shift</span><span>Gear down</span></div><div><span>Left click</span><span>Clutch</span></div><div><span>E</span><span>Start the engine</span></div><div><span>C / H</span><span>Camera (chase, onboard, helmet) / racing line</span></div><div><span>+ / −</span><span>Volume up / down</span></div><div><span>R</span><span>Back on track</span></div><div><span>Q / X / Z</span><span>Traction / anti-wheelie / anti-stall</span></div><div><span>V / M</span><span>Engine sound / mute</span></div><div><span>G / P</span><span>Rookie or Pro / effects</span></div><div><span>F / Esc</span><span>Fullscreen / menu</span></div></div>
 <p class="hint">Racing line: green is go, yellow is get ready, red is brake now. Sit right behind another bike on the straights for a slipstream.</p></section>
 </div>
 <footer><button id="resume" hidden>Resume</button><button id="go" disabled>Loading…</button></footer>
@@ -181,6 +182,9 @@ const B={};
 const I={thrRaw:0,lean:0,leanS:0,keyLean:0,lmb:false,rmb:false,rb:false,a:false,d:false};
 let steerMode='mouse';try{const v=localStorage.getItem('apexgp_steer');if(v==='keys'||v==='mouse')steerMode=v;}catch(e){}
 let tc=2,aw=true,cam=0,wh={t:0,d:0,best:0};try{if(localStorage.getItem('apexgp_aw')==='0')aw=false;wh.best=+localStorage.getItem('apexgp_whbest')||0;}catch(e){}
+let outG=null,gvol=1;try{const v=parseFloat(localStorage.getItem('apexgp_vol'));if(v>=0&&v<=1)gvol=v;}catch(e){}
+function setVol(v,say){gvol=Math.round(clamp(v,0,1)*20)/20;muted=false;applyVol();try{localStorage.setItem('apexgp_vol',gvol);}catch(e){}if(say)msg('VOLUME '+Math.round(gvol*100)+'%',1);}
+function applyVol(){if(outG)outG.gain.setTargetAtTime(muted?0:gvol*gvol,AC.currentTime,.03);const a=document.getElementById('vol'),b=document.getElementById('volV');if(a){a.value=gvol*100;b.textContent=muted?'Muted':Math.round(gvol*100)+'%';}}
 let guide=true,muted=false,antiStall=true,diff=0,engType=0,sens=1;
 const WX={sunny:{name:'Sunny',cloud:0.3,rain:0},overcast:{name:'Overcast',cloud:0.9,rain:0},light:{name:'Light rain',cloud:1,rain:0.45},heavy:{name:'Heavy rain',cloud:1,rain:1},changing:{name:'Changing — rain rolls in',cloud:0.3,rain:0}};
 let wxKey='sunny';try{const k=localStorage.getItem('apexgp_wx');if(k&&WX[k])wxKey=k;}catch(e){}
@@ -414,7 +418,7 @@ function feed(ctx,v,q,off){for(const e of q){const T=e.t+off;if(e.r!=null)v.rate
   else if(e.k==='pop')shot(ctx,v.vol,'pop',T,e.g,0.85+Math.random()*0.3);}}
 function initAudio(){
   if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});}catch(e){AC=null;return;}
-  const comp=AC.createDynamicsCompressor();comp.threshold.value=-8;comp.ratio.value=2.5;comp.attack.value=0.01;comp.release.value=0.25;comp.connect(AC.destination);
+  const comp=AC.createDynamicsCompressor();comp.threshold.value=-8;comp.ratio.value=2.5;comp.attack.value=0.01;comp.release.value=0.25;outG=AC.createGain();outG.gain.value=muted?0:gvol*gvol;comp.connect(outG);outG.connect(AC.destination);
   const master=AC.createGain();master.gain.value=0.9;master.connect(comp);
   const buf=AC.createBuffer(1,AC.sampleRate*4,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const ride=AC.createGain();ride.gain.value=0;ride.connect(master);
@@ -496,7 +500,7 @@ const camera=new THREE.PerspectiveCamera(60,1,0.08,14000);
 const ANISO=renderer.capabilities.getMaxAnisotropy();
 
 let tod='day';try{const v=localStorage.getItem('apexgp_tod');if(v==='sunset'||v==='day')tod=v;}catch(e){}
-const TOD={day:{el:43,az:222,sun:0xfff0da,si:4.3,zen:0x1f5fb8,hor:0xb4cbe0,fog:0xaec3d6,hs:0xcfdcee,hg:0x7a7058,hi:0.28,exp:0.98,glow:0xfff0d0},sunset:{el:8,az:238,sun:0xffb067,si:4.2,zen:0x2a4c8f,hor:0xf0a878,fog:0xc99a86,hs:0xa9b4dc,hg:0x5a4636,hi:1.0,exp:1.0,glow:0xff9a4a}}[tod];
+const TOD={day:{el:43,az:222,sun:0xfff0da,si:4.3,zen:0x1f5fb8,hor:0xb4cbe0,fog:0xaec3d6,hs:0xcfdcee,hg:0x7a7058,hi:0.28,exp:0.98,glow:0xfff0d0},sunset:{el:13,az:238,sun:0xffbe82,si:5.6,zen:0x2a4c8f,hor:0xf0a878,fog:0xc99a86,hs:0xdcc8bd,hg:0x7a6046,hi:.95,exp:1.16,glow:0xff9a4a}}[tod];
 const sunDir=new THREE.Vector3().setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-TOD.el),THREE.MathUtils.degToRad(TOD.az));
 const noiseTex=(()=>{const n=256,d=new Uint8Array(n*n*4);for(let i=0;i<d.length;i++)d[i]=Math.random()*256;const t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;})();
 const skyU={sd:{value:sunDir},nt:{value:noiseTex},zen:{value:new THREE.Color(TOD.zen)},hor:{value:new THREE.Color(TOD.hor)},glow:{value:new THREE.Color(TOD.glow)},tA:{value:null},tB:{value:null},tC:{value:null},su:{value:new THREE.Vector4(tod==='sunset'?0.59985:0.60034,0.59497,0.46997,0)},sunC:{value:new THREE.Color(TOD.sun)},cov:{value:0.4},grey:{value:0},tm:{value:0}};
@@ -1099,7 +1103,7 @@ function makeBike(lv){
   const bones=MORD.map(()=>{const b=new THREE.Bone();b.matrixAutoUpdate=false;rider.add(b);return b;});
   const sk=new THREE.Skeleton(bones,restI),mesh=new THREE.SkinnedMesh(NG?NG.suit:GEO.rider,NG?mats.scanS:mats.suit);mesh.frustumCulled=false;rider.add(mesh);mesh.bind(sk,new THREE.Matrix4());mesh.bindMode='attached';
   const helm=new THREE.Group();k.helm=helm;const hm=new THREE.Mesh(GEO.helm,mats.helm);helm.add(hm,new THREE.Mesh(GEO.visor,mVisor));rider.add(helm);
-  const inn=new THREE.Mesh(new THREE.SphereGeometry(0.108,16,12),mSeat);helm.add(inn);
+  const inn=new THREE.Mesh(new THREE.SphereGeometry(0.108,16,12),mSeat);helm.add(inn);let neck=null;if(NG){neck=new THREE.Mesh(new THREE.CylinderGeometry(.066,.088,1,18,1),mSeat);rider.add(neck);const cg=new THREE.Mesh(new THREE.SphereGeometry(.10,18,12),mSeat);cg.scale.set(1.25,.8,1);k.coll=cg;rider.add(cg);}
   const P=mkP(),M=mkM();if(NG)P.hh=restP.hh;const st={t:0.8,b:0,h:0,look:0};k.P=P;
   k.pose=(ho,thr,brk,dt,lookYaw=0)=>{ho=clamp(ho,-1,1);const e=Math.min(1,dt*5.5);st.t+=((brk>0.08?0:thr>0.35&&Math.abs(ho)<0.35?1:0.45)-st.t)*e;st.b+=(brk-st.b)*e;st.h+=(ho-st.h)*Math.min(1,dt*9);st.look+=(lookYaw-st.look)*e;
     const h=st.h,a=Math.abs(h),t=st.t,up=1-t;
@@ -1115,7 +1119,7 @@ function makeBike(lv){
       let q=ins;const cg=Math.cos(h),sg=Math.sin(a);for(let it=0;it<9;it++){const pl=V(s*(0.28+2.2*q),0.42-0.45*q+(ins-q)*1.1,-1+0.42*q);ik(P['kn'+K],P['hp'+K],P['an'+K],LEN.th,LEN.sh,pl);if(!ins||P['kn'+K].y*cg-(P['kn'+K].x*s+0.075)*sg>0.035)break;q-=0.12;}nrm(P['legN'+K],P['hp'+K],P['kn'+K],P['an'+K]);
       if(P['armN'+K].dot(restP['armN'+K])<0)P['armN'+K].negate();if(P['legN'+K].dot(restP['legN'+K])<-0.3)P['legN'+K].negate();}
     setBones(M,P);for(let i=0;i<14;i++)bones[i].matrix.copy(M[MORD[i]]);
-    helm.position.copy(P.S).addScaledVector(P.torX,h*0.055).add(_d.set(0,0.145-0.03*t,-0.175-0.015*t));helm.rotation.set(0.10-0.30*t+0.16,-h*0.32-st.look,h*0.42,'YXZ');P.head.copy(helm.position);};
+    helm.position.copy(P.S).addScaledVector(P.torX,h*0.055).add(_d.set(0,0.145-0.03*t,-0.175-0.015*t));helm.rotation.set(0.10-0.30*t+0.16,-h*0.32-st.look,h*0.42,'YXZ');P.head.copy(helm.position);if(neck){_d.copy(P.S).add(_fx.subVectors(P.S,P.H).normalize().multiplyScalar(-.03));k.coll.position.copy(_d);_fx.subVectors(helm.position,_d);const nl=_fx.length();neck.position.copy(_d).addScaledVector(_fx,.5);neck.scale.y=nl;neck.quaternion.setFromUnitVectors(UP,_fx.normalize());}};
   k.pose(0,0,0,1);k.pose(0,0,0,1);
   root.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transparent;o.receiveShadow=true;}});
   let lod=0,sh=true;const cast=[];root.traverse(o=>{if(o.isMesh&&o.castShadow)cast.push(o);});
@@ -1341,7 +1345,7 @@ const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},ex:{value:1},vig:{va
    vec3 dr=vec3(0.);if(rn>.01&&onb>.5){vec2 q=vUv*vec2(1.78,1.);dr=drop(q,7.,3.)+drop(q+.37,15.,5.)+drop(q+.71,26.,7.)*.8;uv+=dr.xy*.045;}
    uv=clamp(uv,.001,.999);vec3 c=max(texture2D(tDiffuse,uv).rgb,0.);if(onb>1.5){vec2 ca=d*dot(d,d)*.010;c.r=max(texture2D(tDiffuse,uv+ca).r,0.);c.b=max(texture2D(tDiffuse,uv-ca).b,0.);}{vec2 e=1./vec2(textureSize(tDiffuse,0));vec3 a=texture2D(tDiffuse,uv+vec2(e.x,0.)).rgb,b=texture2D(tDiffuse,uv-vec2(e.x,0.)).rgb,f=texture2D(tDiffuse,uv+vec2(0.,e.y)).rgb,g=texture2D(tDiffuse,uv-vec2(0.,e.y)).rgb;vec3 lo=min(c,min(min(a,b),min(f,g))),hi=max(c,max(max(a,b),max(f,g)));c=clamp(c+(c-(a+b+f+g)*.25)*(dr.z>.3?.0:.55),lo*.85,hi*1.12);}c=max(c,0.)*ex;
    mat3 mi=mat3(.86,.07,.07,.08,.86,.09,.06,.07,.84);vec3 m=crv(mi*c);float l=dot(m,vec3(.2126,.7152,.0722));m=mix(vec3(l),m,1.10);m=mix(m,m*m*(3.-2.*m),.24);
-   m=mix(m,m*vec3(1.015,1.0,.985),.8);m*=1.-vig*smoothstep(.30,.95,dot(d,d)*2.1);m*=1.-rim*.94;m+=dr.z*.018;m+=(h(gl_FragCoord.xy)-.5)*.006;
+   m=mix(m,m*${tod==='sunset'?'vec3(1.05,1.0,.93)':'vec3(1.015,1.0,.985)'},.8);m*=1.-vig*smoothstep(.30,.95,dot(d,d)*2.1);m*=1.-rim*.94;m+=dr.z*.018;m+=(h(gl_FragCoord.xy)-.5)*.006;
    gl_FragColor=vec4(max(m,0.),1.);}`});
 composer.addPass(grade);composer.addPass(new OutputPass());
 function renderFrame(){if(postFX&&!Q.noFx){grade.uniforms.ex.value=renderer.toneMappingExposure*window.__EX;grade.uniforms.t.value=perfT%7;MB.enabled=Q.blur!==false&&cam!==undefined;FXP.enabled=FXQ.on&&Q.heavy!==false;const tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;composer.render();renderer.toneMapping=tm;}else renderer.render(scene,camera);}window.__EX=0.66;
@@ -1623,7 +1627,8 @@ addEventListener('keydown',e=>{
   if(c==='KeyZ'){antiStall=!antiStall;msg('ANTI-STALL '+(antiStall?'ON — clutch is automatic at low speed':'OFF — full manual clutch'),2);}
   if(c==='KeyC'){cam=(cam+1)%3;camInit=false;try{localStorage.setItem('apexgp_cam',cam);}catch(err){}msg(['CHASE CAM','ONBOARD','HELMET CAM'][cam],1.2);}
   if(c==='KeyH')guide=!guide;
-  if(c==='KeyM')muted=!muted;
+  if(c==='KeyM'){muted=!muted;applyVol();msg(muted?'SOUND OFF':'SOUND ON',1);}
+  if(c==='Equal'||c==='NumpadAdd')setVol(gvol+.1,1);if(c==='Minus'||c==='NumpadSubtract')setVol(gvol-.1,1);
   if(c==='KeyP'){postFX=!postFX;try{localStorage.setItem('apexgp_fx',postFX?'1':'0');}catch(err){}msg('VISUAL FX '+(postFX?'ON':'OFF — faster on slow PCs'),2);}
   if(c==='KeyR'){B.blown=false;B.dmg=0;B.crashed=0;resetBike(false);if(lap.active)lap.valid=false;msg('RECOVERED — neutral, fresh engine',2);}
   if(c==='KeyF'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().then(()=>lockMouse()).catch(()=>{});}catch(err){}}
@@ -1669,6 +1674,7 @@ function frame(t){
   wx.addEventListener('change',()=>{wxKey=wx.value;try{localStorage.setItem('apexgp_wx',wxKey);}catch(e){}const w=WX[wxKey];W_.cloud=w.cloud;W_.rain=w.rain;W_.wet=w.rain>0?Math.min(1,0.4+w.rain):0;W_.t=0;});}
 {const ts=document.getElementById('trackSel');ts.innerHTML=Object.entries(TRACKS).map(([k,t])=>`<option value="${k}">${t.name} — ${(t.len/1000).toFixed(2)} km</option>`).join('');ts.value=trackKey;
   ts.addEventListener('change',()=>{try{localStorage.setItem('apexgp_track',ts.value);}catch(e){}location.reload();});
+  {const v=document.getElementById('vol');applyVol();v.addEventListener('input',()=>setVol(v.value/100));}
   const sl=document.getElementById('sens'),sv=document.getElementById('sensV');sl.value=sens;sv.textContent='×'+(+sens).toFixed(2);
   sl.addEventListener('input',()=>{sens=+sl.value;sv.textContent='×'+sens.toFixed(2);try{localStorage.setItem('apexgp_sens',sens);}catch(e){}});
   const mf=document.getElementById('modelFile'),mr=document.getElementById('modelRot'),mc=document.getElementById('modelRider'),mm=document.getElementById('modelMsg'),mx=document.getElementById('modelClear');
@@ -1695,7 +1701,7 @@ function frame(t){
   if(auto){window.__tab('mp');cd.value=auto.toUpperCase();setTimeout(()=>mpConnect(auto,false),400);}
 }
 window.__mp=MP;
-window.__apex={FXP,FXQ,FXA,FXC,B,I,W_,setWx:k=>{wxKey=k;const w=WX[k];W_.cloud=w.cloud;W_.rain=w.rain;W_.wet=w.rain>0?Math.min(1,0.4+w.rain):0;},applyWeather,setDiff,shiftDown,shiftUp,step,camera,renderer,scene,MB,grade,sun,hemi,skyU,setCam:c=>{cam=c;camInit=false;},HS,updVisual,hud,frameAt:s=>frameAt(s),kapAt:s=>kapAt(s),L,G,AI,LINE,VP,lineX,lineV,spawnAI,stepAI,drawAI,Q,applyQ,bike,composer};
+window.__apex={vol:()=>outG&&+outG.gain.value.toFixed(3),FXP,FXQ,FXA,FXC,B,I,W_,setWx:k=>{wxKey=k;const w=WX[k];W_.cloud=w.cloud;W_.rain=w.rain;W_.wet=w.rain>0?Math.min(1,0.4+w.rain):0;},applyWeather,setDiff,shiftDown,shiftUp,step,camera,renderer,scene,MB,grade,sun,hemi,skyU,setCam:c=>{cam=c;camInit=false;},HS,updVisual,hud,frameAt:s=>frameAt(s),kapAt:s=>kapAt(s),L,G,AI,LINE,VP,lineX,lineV,spawnAI,stepAI,drawAI,Q,applyQ,bike,composer};
 requestAnimationFrame(frame);
 window.__apexReady=true;goBtn.disabled=false;goLabel();
 window.claude?.hot?.snapshot?.(()=>({best:lap.best,tc,aw,cam}));
