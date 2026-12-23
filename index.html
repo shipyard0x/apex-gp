@@ -66,6 +66,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <label for="steerSeg">Steering</label>
 <div class="seg" id="steerSeg" role="radiogroup" aria-label="Steering"><button type="button" data-v="mouse" role="radio">Mouse</button><button type="button" data-v="keys" role="radio">A / D keys</button></div><p class="hint" id="steerHint"></p>
 <label for="sens">Mouse steering sensitivity <span id="sensV"></span></label><input type="range" id="sens" min="0.4" max="2" step="0.05" value="1">
+<label for="gearSeg">Gears</label>
+<div class="seg" id="gearSeg" role="radiogroup" aria-label="Gears"><button type="button" data-v="auto" role="radio">Automatic</button><button type="button" data-v="manual" role="radio">Manual</button></div><p class="hint">Automatic shifts for you and works the clutch. Manual: Space up, Ctrl or Shift down. T switches while riding.</p>
 <label for="whSeg">Wheelies</label>
 <div class="seg" id="whSeg" role="radiogroup" aria-label="Wheelies"><button type="button" data-v="0" role="radio">Off</button><button type="button" data-v="1" role="radio">On</button></div><p class="hint" id="whHint"></p>
 <label for="qSeg">Graphics</label>
@@ -77,7 +79,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <p class="hint" id="modelMsg">Optional. It's sized to fit automatically and saved in this browser.</p>
 </section>
 <section data-p="ctl" hidden><div class="grid">
-<div><span>Mouse down / up</span><span>Open / close throttle</span></div><div><span>Mouse sideways or A / D</span><span>Lean (pick one in Settings)</span></div><div><span>Right click</span><span>Front brake, hold for more</span></div><div><span>S</span><span>Rear brake</span></div><div><span>Space</span><span>Gear up</span></div><div><span>Ctrl or Shift</span><span>Gear down</span></div><div><span>Left click</span><span>Clutch</span></div><div><span>E</span><span>Start the engine</span></div><div><span>C / H</span><span>Camera (chase, onboard, helmet) / racing line</span></div><div><span>+ / −</span><span>Volume up / down</span></div><div><span>R</span><span>Back on track</span></div><div><span>Q / X / Z</span><span>Traction / anti-wheelie / anti-stall</span></div><div><span>V / M</span><span>Engine sound / mute</span></div><div><span>G / P</span><span>Rookie or Pro / effects</span></div><div><span>F / Esc</span><span>Fullscreen / menu</span></div></div>
+<div><span>Mouse down / up</span><span>Open / close throttle</span></div><div><span>Mouse sideways or A / D</span><span>Lean (pick one in Settings)</span></div><div><span>Right click</span><span>Front brake, hold for more</span></div><div><span>S</span><span>Rear brake</span></div><div><span>Space</span><span>Gear up</span></div><div><span>Ctrl or Shift</span><span>Gear down</span></div><div><span>Left click</span><span>Clutch</span></div><div><span>E</span><span>Start the engine</span></div><div><span>C / H</span><span>Camera (chase, onboard, helmet) / racing line</span></div><div><span>+ / −</span><span>Volume up / down</span></div><div><span>T</span><span>Automatic / manual gears</span></div><div><span>R</span><span>Back on track</span></div><div><span>Q / X / Z</span><span>Traction / anti-wheelie / anti-stall</span></div><div><span>V / M</span><span>Engine sound / mute</span></div><div><span>G / P</span><span>Rookie or Pro / effects</span></div><div><span>F / Esc</span><span>Fullscreen / menu</span></div></div>
 <p class="hint">Racing line: green is go, yellow is get ready, red is brake now. Sit right behind another bike on the straights for a slipstream.</p></section>
 </div>
 <footer><button id="resume" hidden>Resume</button><button id="go" disabled>Loading…</button></footer>
@@ -218,6 +220,16 @@ function lapCross(){
   else lap.n=1;
   lap.active=true;lap.t=0;lap.valid=true;
 }
+let autoG=false;try{autoG=localStorage.getItem('apexgp_gear')==='auto';}catch(e){}
+function setGear(a){autoG=!!a;agT=0;try{localStorage.setItem('apexgp_gear',autoG?'auto':'manual');}catch(e){}}
+let agT=0,agH=0;
+function autoShift(h){const b=B;agT-=h;if(agT>0||!b.running||b.blown||b.crashed>0||b.lever>.4||(typeof MP!=='undefined'&&MP.lock))return;
+  if(b.gear===0){if(b.v<2&&b.thr>.05){shiftDown();agT=.4;}else if(b.v>=2){b.gear=1;agT=.3;}return;}
+  const w=b.v/RW*9.5493,r=RATIO[b.gear-1]*w,ln=Math.abs(b.phi),brk=b.pf>.05||b.pr>.05,slip=b.spin||b.rearSlide>.02;agH=Math.max(0,agH-h);
+  // up near the top, held through corners and just after a downshift; never while sliding, braking or with the front wheel high
+  const up=ln>.62?17300:agH>0?16700:b.thr>.6?16500:15600;
+  if(b.gear<6&&b.v>4&&r>up&&!brk&&b.thw<.5&&!slip){shiftUp();agT=.40;return;}
+  if(b.gear>1){const d=RATIO[b.gear-2]*w,lo=ln>.62?6200:brk?10900:b.thr>.7?9200:7000,lim=brk?14700:13400;if(r<lo&&d<lim&&!slip){shiftDown();agT=brk?.22:.5;agH=1.6;}}}
 function shiftUp(){const b=B;if(b.crashed>0)return;if(b.gear>0&&b.running){shiftKick=0.18;shiftKickA=0.35+0.65*b.thr;}
   if(b.gear===0)b.gear=2;else if(b.gear===1&&b.v<1)b.gear=0;else if(b.gear<6){b.gear++;if(b.lever<0.5&&b.thr>0.15)b.shiftCut=0.045;}sfx('up');}
 function shiftDown(){const b=B;if(b.crashed>0)return;
@@ -231,10 +243,11 @@ function starter(){const b=B;if(b.crashed>0||b.running)return;
 const TCT=[Infinity,1.1,1.0,0.9];
 function step(h){
   const b=B;
+  if(autoG)autoShift(h);
   b.thr+=(clamp(I.thrRaw,0,1)-b.thr)*Math.min(1,h*30);
   b.lever=I.lmb?Math.min(1,b.lever+h/0.07):Math.max(0,b.lever-h/0.7);
   let eng=clamp((0.78-b.lever)/0.5,0,1);
-  if(antiStall&&b.gear>0&&b.running){const wr=RATIO[b.gear-1]*b.v/RW*9.5493,r0=b.we*9.5493;if(wr<5500&&r0>wr)eng=Math.min(eng,clamp((r0-1800-b.thr*4500)/1200,0,1));}
+  if((antiStall||autoG)&&b.gear>0&&b.running){const wr=RATIO[b.gear-1]*b.v/RW*9.5493,r0=b.we*9.5493;if(wr<5500&&r0>wr)eng=Math.min(eng,clamp((r0-1800-b.thr*4500)/1200,0,1));}
   b.pf=I.rmb?Math.min(1,b.pf+h/0.8):Math.max(0,b.pf-h/0.12);
   b.pr=I.rb?Math.min(1,b.pr+h/0.4):Math.max(0,b.pr-h/0.15);
   const kl=steerMode!=='keys'?0:I.a?-1:I.d?1:0;{const w=kl?(kl*I.keyLean<0?7.5:4.6):6.2;I.kv=(I.kv||0)+(w*w*(kl-I.keyLean)-2*w*(I.kv||0))*h;I.keyLean+=I.kv*h;}if(steerMode==='keys'){I.lean=0;I.leanS=0;I.lv=0;}
@@ -1368,7 +1381,7 @@ function hud(){
   ctx.strokeStyle=rpm>16600?'#ff3b3b':rpm>14500?'#ffc53d':'#f2f5f8';ctx.beginPath();ctx.arc(cx,cy,r0,a0,ra(rpm));ctx.stroke();
   for(let k=0;k<=18;k+=2){const a=ra(k*1000);ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2*u;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*(r0-9*u),cy+Math.sin(a)*(r0-9*u));ctx.lineTo(cx+Math.cos(a)*(r0-17*u),cy+Math.sin(a)*(r0-17*u));ctx.stroke();T(k,cx+Math.cos(a)*(r0-28*u),cy+Math.sin(a)*(r0-28*u)+4*u,11,'#aab4c0','center',500);}
   const flash=rpm>16600&&b.gear>0&&b.gear<6&&Math.floor(perfT*14)%2;T(b.gear||'N',cx-4*u,cy+20*u,78,flash?'#ff3b3b':b.gear?'#fff':'#3ddc84','center');
-  T(Math.round(kmh),cx+34*u,cy+84*u,50,'#fff','right');T('km/h',cx+40*u,cy+84*u,14,'#aab4c0','left',500);
+  if(autoG)T('AUTO',cx-4*u,cy-48*u,12,'#3ddc84','center',700);T(Math.round(kmh),cx+34*u,cy+84*u,50,'#fff','right');T('km/h',cx+40*u,cy+84*u,14,'#aab4c0','left',500);
   // throttle / brake arcs
   const arc=(r,v,c,s,e)=>{ctx.lineWidth=6*u;ctx.strokeStyle='rgba(255,255,255,.10)';ctx.beginPath();ctx.arc(cx,cy,r,s,e);ctx.stroke();if(v>0.01){ctx.strokeStyle=c;ctx.beginPath();ctx.arc(cx,cy,r,s,s+(e-s)*v);ctx.stroke();}};arc(r0+15*u,b.thr,'#3ddc84',a0,a0+1.9);arc(r0+15*u,Math.max(b.pf,b.pr*0.6),'#ff3b3b',a1,a1-1.9>a0+1.95?a1-1.9:a0+1.95);
   // --- lean gauge, bottom centre ---
@@ -1396,7 +1409,7 @@ function hud(){
     ctx.save();ctx.translate(x0+25*u,38*u);ctx.scale(nc.dir,1);ctx.strokeStyle='#ffc53d';ctx.lineWidth=4*u;ctx.lineCap='round';ctx.lineJoin='round';const tight=Math.min(1,Math.abs(nc.ang)/120);ctx.beginPath();ctx.moveTo(-6*u,10*u);ctx.quadraticCurveTo(-6*u,-6*u,8*u,(-6+8*tight)*u);ctx.stroke();ctx.beginPath();ctx.moveTo(3*u,(-12+8*tight)*u);ctx.lineTo(9*u,(-6+8*tight)*u);ctx.lineTo(3*u,(0+8*tight)*u);ctx.stroke();ctx.restore();}
   const big=(t,yy,sz,c,bg)=>{ctx.font=`700 ${sz*u}px ${FONT}`;const w3=ctx.measureText(t).width+44*u;rr(W/2-w3/2,yy-sz*0.95*u,w3,sz*1.9*u,8*u,bg);ctx.fillStyle=c;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,W/2,yy+1*u);ctx.textBaseline='alphabetic';};
   if(!mpNeedClick&&!paused&&b.crashed<=0&&b.v<1.5&&!b.blown&&!MP.lock){const st=!b.running?'Press E to start the engine':b.gear===0?(antiStall?'Press Ctrl for 1st gear':'Hold left click (clutch) and press Ctrl for 1st'):(antiStall?'Pull the mouse down towards you to open the throttle':(b.lever>0.5?'Mouse down to about 9,000 rpm, then let go of left click':'Hold left click (clutch) before you rev it'));big(st,H*0.64,22,'#fff','rgba(200,20,30,.90)');}
-  if(MP.lock&&racing){const left=(MP.startAt-performance.now())/1000,lit=clamp(Math.floor(6-left),0,5),cy2=H*0.27,rd=21*u;rr(W/2-160*u,cy2-38*u,320*u,76*u,12*u,'rgba(6,8,12,.86)');for(let k=0;k<5;k++){const x=W/2-116*u+k*58*u;if(k<lit){ctx.shadowColor='#ff1a1a';ctx.shadowBlur=22*u;}ctx.fillStyle=k<lit?'#ff2020':'#26100f';ctx.beginPath();ctx.arc(x,cy2,rd,0,7);ctx.fill();ctx.shadowBlur=0;}T(left>5?'Grid P'+(MP.slot+1)+' — Ctrl for 1st, get the revs up':'',W/2,cy2+66*u,18,'#fff','center');}
+  if(MP.lock&&racing){const left=(MP.startAt-performance.now())/1000,lit=clamp(Math.floor(6-left),0,5),cy2=H*0.27,rd=21*u;rr(W/2-160*u,cy2-38*u,320*u,76*u,12*u,'rgba(6,8,12,.86)');for(let k=0;k<5;k++){const x=W/2-116*u+k*58*u;if(k<lit){ctx.shadowColor='#ff1a1a';ctx.shadowBlur=22*u;}ctx.fillStyle=k<lit?'#ff2020':'#26100f';ctx.beginPath();ctx.arc(x,cy2,rd,0,7);ctx.fill();ctx.shadowBlur=0;}T(left>5?'Grid P'+(MP.slot+1)+' — '+(autoG?'get the revs up':'Ctrl for 1st, get the revs up'):'',W/2,cy2+66*u,18,'#fff','center');}
   if(!racing&&MP.mode){const n=1+[...MP.peers.values()].filter(p=>p.st&&p.st.trk===trackKey).length;T('Room '+MP.code+'  ·  '+n+(n>1?' riders':' rider')+(MP.host?'  ·  Esc, then Start race':'  ·  waiting for the host'),W-18*u,206*u,13,'#ffc53d','right');}
   if(MP.mode){const near=[];for(const p of MP.peers.values()){const st=p.st;if(!st||st.trk!==trackKey)continue;near.push({n:safeName(st.n),c:safeCol(st.c),d:gap(+st.s||0,b.s)});}near.sort((x,q)=>Math.abs(x.d)-Math.abs(q.d));near.slice(0,2).forEach((r,k)=>{const t=(r.d>=0?'▲ ':'▼ ')+r.n+'  '+Math.round(Math.abs(r.d))+' m';ctx.font=`700 ${14*u}px ${FONT}`;const w3=ctx.measureText(t).width+26*u;rr(W/2-w3/2,(96+k*28)*u,w3,24*u,5*u,BG);ctx.fillStyle=r.c;ctx.fillRect(W/2-w3/2,(96+k*28)*u,4*u,24*u);T(t,W/2+2*u,(113+k*28)*u,14,'#fff','center');});}
   if(mpNeedClick&&locked&&AC&&AC.state==='running')mpNeedClick=false;if(mpNeedClick&&!paused)big('Click to take control',H*0.62,24,'#fff','rgba(200,20,30,.95)');
@@ -1612,7 +1625,7 @@ addEventListener('mousedown',e=>{if(!started||paused)return;if(e.button===0)I.lm
 addEventListener('mouseup',e=>{if(e.button===0)I.lmb=false;if(e.button===2)I.rmb=false;});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('blur',()=>{I.lmb=I.rmb=I.rb=I.a=I.d=false;});
-const gameKeys=['Space','ControlLeft','ControlRight','ShiftLeft','ShiftRight','KeyA','KeyD','KeyS','KeyE','KeyQ','KeyX','KeyZ','KeyG','KeyV','KeyC','KeyH','KeyR','KeyM','KeyF'];
+const gameKeys=['Space','ControlLeft','ControlRight','ShiftLeft','ShiftRight','KeyA','KeyD','KeyS','KeyE','KeyQ','KeyX','KeyZ','KeyG','KeyV','KeyC','KeyH','KeyR','KeyM','KeyF','KeyT'];
 addEventListener('keydown',e=>{
   if(e.target&&/INPUT|SELECT/.test(e.target.tagName))return;
   if(gameKeys.includes(e.code)||e.ctrlKey)e.preventDefault();
@@ -1620,8 +1633,10 @@ addEventListener('keydown',e=>{
   const c=e.code;
   if(c==='KeyA')I.a=true;if(c==='KeyD')I.d=true;if(c==='KeyS')I.rb=true;
   if(e.repeat)return;
-  if(c==='Space')shiftUp();
-  if(c==='ControlLeft'||c==='ControlRight'||c==='ShiftLeft'||c==='ShiftRight')shiftDown();
+  if(c==='KeyT'){setGear(!autoG);msg(autoG?'AUTOMATIC GEARS':'MANUAL GEARS: Space up, Ctrl down',1.8);window.__paintGear&&window.__paintGear();}
+  if(autoG){if(['Space','ControlLeft','ControlRight','ShiftLeft','ShiftRight'].includes(c))msg('Gears are automatic. Press T for manual.',1.4);}
+  else if(c==='Space')shiftUp();
+  else if(c==='ControlLeft'||c==='ControlRight'||c==='ShiftLeft'||c==='ShiftRight')shiftDown();
   if(c==='KeyE')starter();
   if(c==='KeyQ'){tc=(tc+1)%4;msg('TRACTION CONTROL '+(tc||'OFF'),1.2);}
   if(c==='KeyX'){aw=!aw;try{localStorage.setItem('apexgp_aw',aw?'1':'0');}catch(err){}msg(aw?'ANTI-WHEELIE ON':'WHEELIES ON — open the throttle hard in 1st/2nd',1.6);window.__paintWh&&window.__paintWh();}
@@ -1676,6 +1691,7 @@ function frameBody(t){
   document.getElementById('aiSeg').innerHTML=LVL.map((l,i)=>`<button type="button" data-v="${i}" role="radio">${l.n}</button>`).join('');segc('aiSeg',()=>aiCfg.lvl,v=>{aiCfg.lvl=+v;saveAI();});
   const n=document.getElementById('aiN'),l=document.getElementById('aiL');n.innerHTML=[1,2,3,4,5,6,7].map(x=>`<option>${x}</option>`).join('');n.value=aiCfg.n;l.value=aiCfg.laps;n.onchange=()=>{aiCfg.n=+n.value;saveAI();};l.onchange=()=>{aiCfg.laps=+l.value;saveAI();};
   const dh=()=>{document.getElementById('diffHint').textContent=diff?'Pro: real grip limits. Highsides, front tucks and cold tyres will all throw you off.':'Rookie: more grip, ABS and traction control, and slides are forgiving.';};const pd=segc('diffSeg',()=>diff,v=>{setDiff(+v);dh();});dh();window.__paintDiff=()=>{pd();dh();};
+  window.__paintGear=segc('gearSeg',()=>autoG?'auto':'manual',v=>setGear(v==='auto'));
   segc('qSeg',()=>Q.mode,v=>{Q.mode=v;Q.step=0;try{localStorage.setItem('apexgp_q',v);}catch(e){}applyQ();});
   const td=document.getElementById('todSel');td.value=tod;td.onchange=()=>{try{localStorage.setItem('apexgp_tod',td.value);}catch(e){}location.reload();};}
 {const wx=document.getElementById('wxSel');wx.innerHTML=Object.entries(WX).map(([k,w])=>`<option value="${k}">${w.name}</option>`).join('');wx.value=wxKey;
@@ -1709,7 +1725,7 @@ function frameBody(t){
   if(auto){window.__tab('mp');cd.value=auto.toUpperCase();setTimeout(()=>mpConnect(auto,false),400);}
 }
 window.__mp=MP;
-window.__apex={vol:()=>outG&&+outG.gain.value.toFixed(3),FXP,FXQ,FXA,FXC,B,I,W_,setWx:k=>{wxKey=k;const w=WX[k];W_.cloud=w.cloud;W_.rain=w.rain;W_.wet=w.rain>0?Math.min(1,0.4+w.rain):0;},applyWeather,setDiff,shiftDown,shiftUp,step,camera,renderer,scene,MB,grade,sun,hemi,skyU,setCam:c=>{cam=c;camInit=false;},HS,updVisual,hud,frameAt:s=>frameAt(s),kapAt:s=>kapAt(s),L,G,AI,LINE,VP,lineX,lineV,spawnAI,stepAI,drawAI,Q,applyQ,bike,composer};
+window.__apex={setGear,vol:()=>outG&&+outG.gain.value.toFixed(3),FXP,FXQ,FXA,FXC,B,I,W_,setWx:k=>{wxKey=k;const w=WX[k];W_.cloud=w.cloud;W_.rain=w.rain;W_.wet=w.rain>0?Math.min(1,0.4+w.rain):0;},applyWeather,setDiff,shiftDown,shiftUp,step,camera,renderer,scene,MB,grade,sun,hemi,skyU,setCam:c=>{cam=c;camInit=false;},HS,updVisual,hud,frameAt:s=>frameAt(s),kapAt:s=>kapAt(s),L,G,AI,LINE,VP,lineX,lineV,spawnAI,stepAI,drawAI,Q,applyQ,bike,composer};
 requestAnimationFrame(frame);
 window.__apexReady=true;goBtn.disabled=false;goLabel();
 window.claude?.hot?.snapshot?.(()=>({best:lap.best,tc,aw,cam}));
