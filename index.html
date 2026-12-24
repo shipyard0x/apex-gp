@@ -252,19 +252,32 @@ function starter(){const b=B;if(b.crashed>0||b.running)return;
 const TCT=[Infinity,1.1,1.0,0.9];
 // ================= KART DRIFT AND BURNOUT: S is the handbrake. With gas on it lights the rear tyres instead of braking =================
 const DR={max:.92};
-function driftIn(h,li){const b=B,b0=b.ds||0,hb=I.rb&&b.thr>.22&&b.surface!==2,al=Math.abs(li);b.boost=Math.max(0,(b.boost||0)-h);let t=null;
-  if(!b.ds){b.drT=0;if(hb&&al>.16&&b.v>9){b.ds=Math.sign(li);b.drN=0;}}
-  if(b.ds){const inw=li*b.ds;b.drN=inw<.05&&!I.rb?(b.drN||0)+h:0;if(b.v<7||b.thr<.12||b.surface===2||b.drN>.22||inw<-.6){const T=b.drT;b.ds=0;if(T>1.8&&b.thr>.12&&b.surface!==2){b.boost=Math.min(1.7,.45+T*.2);b.bl=T>4?2:1;bs3('boost');msg(b.bl>1?'SUPER BOOST':'BOOST',1.1,b.bl>1?'#5fd0ff':'#ffb02e');}}
+function driftIn(h,li){const b=B,b0=b.ds||0,hb=I.rb&&b.thr>.12,al=Math.abs(li);b.boost=Math.max(0,(b.boost||0)-h);let t=null;
+  if(!b.ds){b.drT=0;if(hb&&al>.10&&b.v>8){b.ds=Math.sign(li);b.drN=0;b.fl=0;}}
+  if(b.ds){const inw=li*b.ds;b.drN=inw<.04&&!I.rb?(b.drN||0)+h:0;b.fl=I.rb&&inw<-.22?(b.fl||0)+h:0;if(b.fl>.10){b.ds=-b.ds;b.fl=0;}else if(b.v<6||b.thr<.05||b.drN>.32||(inw<-.45&&!I.rb)){const T=b.drT;b.ds=0;if(T>1.2&&b.thr>.05){b.boost=Math.min(1.7,.5+T*.3);b.bl=T>2.8?2:1;bs3('boost');msg(b.bl>1?'SUPER BOOST':'BOOST',1.1,b.bl>1?'#5fd0ff':'#ffb02e');}}
     else{b.drT+=h;t=b.ds*clamp(.40+.66*inw,.12,1);}}
-  const sl=b.ds?b.ds*clamp(.46+.46*Math.max(li*b.ds,-.4)+(I.rb?.12:0),.25,DR.max):0;b.dr=(b.dr||0)+(sl-(b.dr||0))*Math.min(1,h*(b.ds?3.4:4.6));
+  const sl=b.ds?b.ds*clamp(.44+.30*Math.max(li*b.ds,-.4)+(I.rb?.10:0),.30,DR.max):0;b.dr=(b.dr||0)+(sl-(b.dr||0))*Math.min(1,h*(b.ds?3.4:4.6));
   // burnout: rolling at speed, on the spot when slow, donuts with steering
-  const bo=hb&&!b.ds&&(b.v<=9||al<=.16);b.bo=(b.bo||0)+((bo?1:0)-(b.bo||0))*Math.min(1,h*(bo?7:9));if(bo)b.boT=(b.boT||0)+h;else{if(b.boT>1.1&&b.v<14&&b.thr>.3&&!I.rb&&b.boost<=0){b.boost=.7;b.bl=1;bs3('boost');msg('LAUNCH',1,'#ffb02e');}b.boT=0;}
+  const bo=hb&&!b.ds&&(b.v<=8||al<=.10);b.bo=(b.bo||0)+((bo?1:0)-(b.bo||0))*Math.min(1,h*(bo?7:9));if(bo)b.boT=(b.boT||0)+h;else{if(b.boT>1.1&&b.v<14&&b.thr>.3&&!I.rb&&b.boost<=0){b.boost=.7;b.bl=1;bs3('boost');msg('LAUNCH',1,'#ffb02e');}b.boT=0;}
   if(bo&&b.v<9)b.don=(b.don||0)+li*3.4*h*b.bo;else if(b.don){const g=Math.round(b.don/6.28319)*6.28319;b.don-=g;b.don+=-b.don*Math.min(1,h*4);if(Math.abs(b.don)<.004)b.don=0;}
   return t;}
-function driftOut(h,li){const b=B;if(b.ds){b.v=Math.max(0,b.v-Math.abs(b.dr)*(I.rb?4.6:2.1)*h);b.spin=true;}
-  if(b.bo>.05){b.spin=true;const d=Math.abs(li);if(b.v<9.5){const w=clamp(3.4-d*2.9,.5,3.4);b.v+=(w-b.v)*Math.min(1,h*3.4*b.bo);}else b.v=Math.max(0,b.v-3.2*b.bo*h);b.we+=((15600+700*Math.sin(perfT*23))/9.5493-b.we)*Math.min(1,h*9*b.bo);}
+function driftOut(h,li){const b=B;if(b.ds){b.v=Math.max(0,b.v-Math.abs(b.dr)*1.3*h);b.spin=true;}
+  if(b.bo>.05){b.spin=true;const d=Math.abs(li);if(b.v<9.5){const w=clamp(3.4-d*2.9,.5,3.4);b.v+=(w-b.v)*Math.min(1,h*3.4*b.bo);}else b.v=Math.max(0,b.v-1.6*b.bo*h);b.we+=((15600+700*Math.sin(perfT*23))/9.5493-b.we)*Math.min(1,h*9*b.bo);}
   if(KT.nt>0&&b.thr>.2&&b.v<88)b.v+=8*h;if(b.boost>0)b.v=Math.min(b.v+(b.bl>1?11:8)*h,118);}
 function bs3(k){if(!AC||!mixIn)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(420,t+.35);f.type='lowpass';f.frequency.value=1400;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(f);f.connect(g);g.connect(mixIn);o.start(t);o.stop(t+.75);}
+
+// ---- kart steering: turns like a kart, not a leaning bike. The road helps you round, drifts hold their own line, and speed is trimmed to what the corner can take ----
+const KA={k:0,cap:999,n:0,hint:0};
+function kartKb(h,li){const b=B,v=Math.max(b.v,3),v2=v*v,off=b.surface===2?.85:1,wet=gripWet(),k0=kapAt(b.s),kr=kapAt(b.s+v*.16),lim=HALF-1.7;let want,A,al=Math.abs(li);
+  if((KA.n=(KA.n+1)%10)===0){let c=999;for(let d=0;d<230;d+=11){const k=Math.abs(kapAt(b.s+d));if(k>.0012)c=Math.min(c,Math.sqrt(31*wet*off/k+2*13*d));}KA.cap=c;}
+  if(b.ds){A=42*off*wet;want=kr+b.ds*(clamp(li*b.ds,-.3,1)-.40)*Math.min(.055,20/v2);if(b.v>KA.cap)b.v-=Math.min(20,(b.v-KA.cap)*5)*h;}
+  else{A=30*off*wet;const pw=Math.sign(li)*Math.pow(al,1.25);want=pw*Math.min(.15,(24-7*clamp(v/85,0,1))*off/v2)+kr*(ENDL?0:.85);if(b.v>KA.cap*.9)b.v-=Math.min(17,(b.v-KA.cap*.9)*4)*h;}
+  // never quite let it run off: where will I be in 0.7 s, and is that still road?
+  if(!ENDL&&v>8){const T=.7,xp=b.x+v*Math.sin(b.psi)*T+.5*(KA.k-kr)*v2*T*T*.6,ov=xp-clamp(xp,-lim,lim);want-=clamp(ov*2.6/(T*T),-34,34)/v2*(b.ds?1:.8);}
+  const m=A/v2;want=clamp(want,-m,m);want=clamp(want,-.17,.17);KA.k+=(want-KA.k)*Math.min(1,h*(b.ds?9:10));
+  b.psi-=b.psi*(b.ds?.5:(ENDL?.5:1.5)*(1-Math.min(1,al*1.6)))*h;return KA.k;}
+function kartLean(h){const b=B,t=clamp(Math.atan(KA.k*b.v*b.v/G),-.9,.9);b.phi+=(t-b.phi)*Math.min(1,h*10);b.phiD=0;b.frontSlide=b.rearSlide=0;}
+function kartWall(){const b=B,sg=Math.sign(b.x);b.x=sg*(runAt(sg,b.s)-1.05);if(b.psi*sg>0){const hit=b.v*Math.abs(Math.sin(b.psi));b.psi*=-.35;KA.k=0;b.v*=hit>9?.72:.9;if(hit>3)sfx('crash');}}
 function step(h){if(KT.on&&(diff||!aw||!autoG)){const d=diff,w=aw,ag=autoG;diff=0;aw=autoG=true;try{step(h);}finally{diff=d;aw=w;autoG=ag;}return;}
   const b=B;
   if(autoG)autoShift(h);
@@ -276,6 +289,7 @@ function step(h){if(KT.on&&(diff||!aw||!autoG)){const d=diff,w=aw,ag=autoG;diff=
   b.pr=I.rb?Math.min(1,b.pr+h/0.4):Math.max(0,b.pr-h/0.15);
   const kl=steerMode!=='keys'?0:I.a?-1:I.d?1:0;{const w=kl?(kl*I.keyLean<0?7.5:4.6):6.2;I.kv=(I.kv||0)+(w*w*(kl-I.keyLean)-2*w*(I.kv||0))*h;I.keyLean+=I.kv*h;}if(steerMode==='keys'){I.lean=0;I.leanS=0;I.lv=0;}
   {const w=30;I.lv=(I.lv||0)+(w*w*(I.lean-I.leanS)-2*w*(I.lv||0))*h;I.leanS+=I.lv*h;}
+  if(KT.on&&steerMode==='mouse'&&locked)I.lean*=1-h*(B.ds?.15:.9);
   if(lap.active)lap.t+=h/KX();
   if(b.crashed>0){
     b.crashed-=h;b.v=Math.max(0,b.v-(Math.abs(b.x)>runAt(Math.sign(b.x)||1,b.s)-1?18:6.5)*h);
@@ -293,7 +307,7 @@ function step(h){if(KT.on&&(diff||!aw||!autoG)){const d=diff,w=aw,ag=autoG;diff=
   let target=li*Math.min(KT.on?1.24:1.13,b.v*0.075);if(!diff)target=clamp(target*(1-0.55*out),KT.on?-1.2:-1.08,KT.on?1.2:1.08);if(KT.on){const q=driftIn(h,leanIn);if(q!=null)target=q*Math.min(1.22,b.v*.075);}else if(B.ds||B.bo||B.dr||B.don)B.ds=B.bo=B.dr=B.don=B.boost=0;
   // weight: quick to start leaning at low speed, heavy at 250+; picking the bike up on the gas is easier, tipping in on the brakes is slower
   const gyro=clamp(b.v/85,0,1),up=Math.abs(target)<Math.abs(b.phi),wn=(KT.on?1.4:1)*(8.2-4.0*gyro)*(up?1+0.16*b.thr:1-0.14*b.pf)*(b.thw>0.12?0.45:1),rr=(3.3-1.5*gyro)*(b.thw>0.12?0.4:1)*(KT.on?1.5:1);
-  b.phiD=(b.phiD||0)+(wn*wn*(target-b.phi)-1.76*wn*(b.phiD||0))*h;b.phiD=clamp(b.phiD,-rr,rr);b.phi+=b.phiD*h;
+  b.phiD=(b.phiD||0)+(wn*wn*(target-b.phi)-1.76*wn*(b.phiD||0))*h;b.phiD=clamp(b.phiD,-rr,rr);b.phi+=b.phiD*h;if(KT.on)kartLean(h);
   const ax=Math.abs(b.x),surf=ENDL||ax<=HALF-0.3?0:(ax<=HALF&&!zone[segOf(b.s)])?1:ax<=HALF?0:ax<=CURB?1:(zone[segOf(b.s)]&&ax<=CURB+2.2)?1:THM&&THM!=='block'?1:2;b.surface=surf;
   const muS=(surf===0?1:surf===1?0.88*(1-0.45*W_.wet):0.42)*(surf===2?1:gripWet());
   const tf=t=>Math.max(diff?0.7:0.94,1-0.6*((t-100)/50)**2),MU=KT.on?3.4:diff?1.85:2.35;
@@ -357,10 +371,10 @@ function step(h){if(KT.on&&(diff||!aw||!autoG)){const d=diff,w=aw,ag=autoG;diff=
   let cap=Math.min(capF,capR);if(b.thw>0.05)cap=capR*0.25;if(b.ths>0.05)cap=capF*0.5;if(b.flock)cap*=0.2;
   // line: gas pushes wide, a closed throttle and trail braking pull it in
   const ln=1-0.10*clamp(b.ax/9,0,1)+0.07*clamp(-b.ax/7,0,1);b.ln=(b.ln||1)+(ln-(b.ln||1))*Math.min(1,h*6);
-  const kb=Math.sign(b.phi)*G*Math.min(tanP,cap)/Math.max(b.v*b.v,0.5)*b.ln;b.kb=kb;
+  const kb=KT.on?kartKb(h,leanIn):Math.sign(b.phi)*G*Math.min(tanP,cap)/Math.max(b.v*b.v,0.5)*b.ln;b.kb=kb;
   b.psi=clamp(b.psi+b.v*(kb-kapAt(b.s))*h,-1.3,1.3);
   if(!diff&&b.v>3)b.psi-=b.psi*0.14*h;
-  b.x+=b.v*Math.sin(b.psi)*h-(b.v>4?b.phiD*0.16*h:0);b.s+=b.v*Math.cos(b.psi)*h; // tyres steer out from under the bike as it tips in
+  b.x+=b.v*Math.sin(b.psi)*h-(b.v>4&&!KT.on?b.phiD*0.16*h:0);b.s+=b.v*Math.cos(b.psi)*h; // tyres steer out from under the bike as it tips in
   if(b.s>=L){b.s-=L;if(ENDL)endWrap(1);lapCross();}if(b.s<0){b.s+=L;if(ENDL)endWrap(-1);}
   if(lap.active&&surf===2)lap.valid=false;
   b.maxLean=Math.max(b.maxLean,Math.abs(b.phi));
@@ -370,6 +384,7 @@ function step(h){if(KT.on&&(diff||!aw||!autoG)){const d=diff,w=aw,ag=autoG;diff=
   const lk=(!diff&&surf===2)?0:Math.min(1,Math.abs(b.phi)/0.35);if(!diff&&surf===2){b.rearUse=Math.min(b.rearUse,0.99);b.frontUse=Math.min(b.frontUse,0.99);}
   if(b.rearUse>1){b.rearSlide+=((b.rearUse-1)*3+0.5)*lk*h*(diff?(Fd>0?1:0.4):0.5);if(Fd>0)b.driveSlide=1;}
   else{if(diff&&b.driveSlide&&b.rearSlide>0.35&&b.rearUse<0.65&&Math.abs(b.phi)>0.3&&b.v>11)return crash('HIGHSIDE — chopped the throttle mid-slide');b.rearSlide=Math.max(0,b.rearSlide-1.4*h);if(b.rearSlide===0)b.driveSlide=0;}
+  if(KT.on){b.rearSlide=b.frontSlide=0;b.flock=false;}
   if(b.rearSlide>(diff?1.6:3))return crash('LOWSIDE — the rear let go');
   if(b.frontUse>1&&b.v>2)b.frontSlide+=((b.frontUse-1)*5+1)*h;else b.frontSlide=Math.max(0,b.frontSlide-3*h);
   if(b.frontSlide>(diff?0.35:1.2)&&Math.abs(b.phi)>0.2)return crash(b.pf>0.2?'FRONT TUCK — too much brake on the lean':'LOWSIDE — front washed out');
@@ -377,7 +392,7 @@ function step(h){if(KT.on&&(diff||!aw||!autoG)){const d=diff,w=aw,ag=autoG;diff=
   if(b.thw>0.95)return crash('LOOPED IT — wheelie went over');
   if(b.ths>0.55)return crash('OVER THE BARS — stoppie too far');
   if(diff&&surf===2&&Math.abs(b.phi)>0.45&&b.v>5)return crash('LOWSIDE — leaned over in the gravel');
-  if(b.x>runAt(1,b.s)-1||b.x<-(runAt(-1,b.s)-1))return crash('INTO THE AIR FENCE');
+  if(b.x>runAt(1,b.s)-1||b.x<-(runAt(-1,b.s)-1)){if(KT.on)kartWall();else return crash('INTO THE AIR FENCE');}
 }
 
 // ================= AUDIO =================
@@ -1610,7 +1625,7 @@ function gndY(s,x){const a=Math.abs(x),z=zone[segOf(((s%L)+L)%L)];if(a<=HALF)ret
 function plant(k,phi,pt,s,x,dt){const c=Math.max(.35,Math.cos(phi)),e=k.gR===undefined?1:1-Math.exp(-dt*28),r=gndY(s,x),f=gndY(s+WB,x);k.gR=k.gR===undefined?r:k.gR+(r-k.gR)*e;k.gF=k.gF===undefined?f:k.gF+(f-k.gF)*e;
   k.lean.position.y=k.gR+TYR(phi)-RW*Math.cos(phi);k.steer.position.y=((TYF(phi)+k.gF-k.lean.position.y)/c-WB*Math.sin(pt))/Math.cos(pt);}
 const hcam={y:0,p:0,pv:0,r:0,rv:0};
-function updVisual(dt){if(KT.on!==!!bike.kt)setKart(bike,KT.on);if(!KT.on)return updVis0(dt);const p=B.phi,q=B.thw,r=B.ths;B.phi=B.thw=B.ths=0;updVis0(dt*KT.K);B.phi=p;B.thw=q;B.ths=r;kartVis(bike,B.crashed>0?0:p,B.v,B.ax,dt*KT.K,B.pf>.05||B.pr>.05&&!(B.thr>.22),B.kb||kapAt(B.s),0,B.dr||0,B.bo||0,B.don||0);if(started&&!paused&&!(ROOMS&&BR.on)&&!(RETRO&&RM.m)){const a=B.crashed>0?0:Math.max(B.bo||0,Math.min(1,Math.abs(B.dr||0)*1.7),Math.abs(p)>.95&&B.v>14?.2:0);kartFx(bike,a,KT.nt>0?3:B.boost>0?(B.bl||1):0,B.v*KT.K,frameAt(B.s).h+B.psi,dt,true);if(B.ds&&B.drT>.45){if((B.drM=(B.drM||0)-dt)<=0){B.drM=.12;msg('DRIFT  '+(B.drT/KT.K).toFixed(1)+' s  ·  '+Math.round(Math.abs(B.dr)*57.3)+'°'+(B.drT>4?'  ·  SUPER BOOST READY':B.drT>1.8?'  ·  BOOST READY':''),.3,B.drT>4?'#5fd0ff':B.drT>1.8?'#ffb02e':'#ffffff');}}}}
+function updVisual(dt){if(KT.on!==!!bike.kt)setKart(bike,KT.on);if(!KT.on)return updVis0(dt);const p=B.phi,q=B.thw,r=B.ths;B.phi=B.thw=B.ths=0;updVis0(dt*KT.K);B.phi=p;B.thw=q;B.ths=r;kartVis(bike,B.crashed>0?0:p,B.v,B.ax,dt*KT.K,B.pf>.05||B.pr>.05&&!(B.thr>.22),B.kb||kapAt(B.s),0,B.dr||0,B.bo||0,B.don||0);if(started&&!paused&&!(ROOMS&&BR.on)&&!(RETRO&&RM.m)){const a=B.crashed>0?0:Math.max(B.bo||0,Math.min(1,Math.abs(B.dr||0)*1.7),Math.abs(p)>.95&&B.v>14?.2:0);kartFx(bike,a,KT.nt>0?3:B.boost>0?(B.bl||1):0,B.v*KT.K,frameAt(B.s).h+B.psi,dt,true);if(B.ds&&B.drT>.45){if((B.drM=(B.drM||0)-dt)<=0){B.drM=.12;msg('DRIFT  '+(B.drT/KT.K).toFixed(1)+' s  ·  '+Math.round(Math.abs(B.dr)*57.3)+'°'+(B.drT>2.8?'  ·  SUPER BOOST READY':B.drT>1.2?'  ·  BOOST READY':''),.3,B.drT>2.8?'#5fd0ff':B.drT>1.2?'#ffb02e':'#ffffff');}}}}
 function updVis0(dt){
   const b=B,f=frameAt(b.s),yaw=f.h+b.psi;
   const rx=Math.cos(f.h),rz=Math.sin(f.h);
@@ -2020,7 +2035,7 @@ document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockEl
 addEventListener('mousemove',e=>{
   if(!started||paused)return;
   const mL=steerMode==='mouse';if(!(e.buttons&1))I.lmb=false;if(!(e.buttons&2))I.rmb=false;
-  if(locked){const mx=clamp(e.movementX,-220,220),my=clamp(e.movementY,-220,220);I.thrRaw=clamp(I.thrRaw+my/300,0,1);if(ROOMS&&BR.on){BR.mx+=mL?mx:0;return;}if(mL)I.lean=clamp(I.lean+mx*sens/(arcade()?330:760),-1,1);}
+  if(locked){const mx=clamp(e.movementX,-220,220),my=clamp(e.movementY,-220,220);I.thrRaw=clamp(I.thrRaw+my/300,0,1);if(ROOMS&&BR.on){BR.mx+=mL?mx:0;return;}if(mL)I.lean=clamp(I.lean+mx*sens/(arcade()?330:KT.on?520:760),-1,1);}
   else{I.thrRaw=clamp((e.clientY/innerHeight-0.2)/0.65,0,1);if(mL)I.lean=clamp((e.clientX/innerWidth-0.5)/(0.45/sens),-1,1);}
 });
 addEventListener('mousedown',e=>{if(!started||paused)return;if(e.button===0)I.lmb=true;if(e.button===2)I.rmb=true;});
