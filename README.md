@@ -55,4 +55,5 @@ different circuit, joiners switch to it automatically.
 - The game loads three.js from cdn.jsdelivr.net, so players need internet access.
 - Circuit layouts: f1-circuits by Tomislav Bacinger (MIT licence).
 - Bike model: based on "SuperGP v1" by SuperBiker (https://sketchfab.com/3d-models/supergp-v1-7470a25431404034ab7521135eada178), CC BY 4.0, repainted and modified.
+- Kart model: based on "Modular Go-kart" by Jungle Jim (https://sketchfab.com/3d-models/modular-go-kart-35ed6acb8016410d9b2a32d41ef2ca54), CC BY 4.0, recoloured and modified.
 - Engine sounds are synthesised; players can load their own recordings in the menu.
