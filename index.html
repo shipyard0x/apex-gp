@@ -76,14 +76,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <label for="bikeSel">Bike</label><select id="bikeSel"></select><p class="hint" id="bikeHint"></p>
 <label for="songFile">Kart song</label>
 <div class="rec"><input type="file" id="songFile" accept="audio/*"><button type="button" id="songClear" class="small">Use the built-in beat</button></div>
-<p class="hint" id="songMsg">Plays the first 20 seconds on repeat. Your file stays on this PC and is never uploaded, so friends hear the beat or the file they picked themselves.</p>
+<p class="hint" id="songMsg">Plays the first 25 seconds on repeat. Your file stays on this PC and is never uploaded, so friends hear the beat or the file they picked themselves.</p>
 <label for="modelFile">Your own 3D bike (.glb)</label>
 <div class="rec"><input type="file" id="modelFile" accept=".glb,model/gltf-binary"><select id="modelRot" aria-label="Model direction"><option value="0">Facing: auto</option><option value="2">Turn 180°</option><option value="1">Turn 90°</option><option value="3">Turn 270°</option></select></div>
 <div class="rec"><label class="chk"><input type="checkbox" id="modelRider"> My model has its own rider</label><button type="button" id="modelClear" class="small">Remove model</button></div>
 <p class="hint" id="modelMsg">Optional. It's sized to fit automatically and saved in this browser.</p>
 </section>
 <section data-p="ctl" hidden><div class="grid">
-<div><span>Mouse down / up</span><span>Open / close throttle</span></div><div><span>Mouse sideways or A / D</span><span>Lean (pick one in Settings)</span></div><div><span>Right click</span><span>Front brake, hold for more</span></div><div><span>S</span><span>Rear brake</span></div><div><span>Space</span><span>Gear up</span></div><div><span>Ctrl or Shift</span><span>Gear down</span></div><div><span>Left click</span><span>Clutch</span></div><div><span>E</span><span>Start the engine</span></div><div style="grid-column:1/-1;opacity:.6;font-size:11px;display:block">Bike and kart based on <a style="color:inherit" target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/supergp-v1-7470a25431404034ab7521135eada178">SuperGP v1</a> by SuperBiker and <a style="color:inherit" target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/modular-go-kart-35ed6acb8016410d9b2a32d41ef2ca54">Modular Go-kart</a> by Jungle Jim, <a style="color:inherit" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, repainted and modified</div><div><span>C / H</span><span>Camera (chase, onboard, helmet) / racing line</span></div><div><span>+ / −</span><span>Volume up / down</span></div><div><span>T</span><span>Automatic / manual gears</span></div><div><span>R</span><span>Back on track</span></div><div><span>Q / X / Z</span><span>Traction / anti-wheelie / anti-stall</span></div><div><span>V / M</span><span>Engine sound / mute</span></div><div><span>G / P</span><span>Rookie or Pro / effects</span></div><div><span>F / Esc</span><span>Fullscreen / menu</span></div></div>
+<div><span>Mouse down / up</span><span>Open / close throttle</span></div><div><span>Mouse sideways or A / D</span><span>Lean (pick one in Settings)</span></div><div><span>Right click</span><span>Front brake, hold for more</span></div><div><span>S</span><span>Rear brake</span></div><div><span>Space</span><span>Gear up</span></div><div><span>Ctrl or Shift</span><span>Gear down</span></div><div><span>Left click</span><span>Clutch</span></div><div><span>S + gas</span><span>Kart: burnout, steer to drift</span></div><div><span>K</span><span>Swap bike / kart</span></div><div><span>E</span><span>Start the engine</span></div><div style="grid-column:1/-1;opacity:.6;font-size:11px;display:block">Bike and kart based on <a style="color:inherit" target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/supergp-v1-7470a25431404034ab7521135eada178">SuperGP v1</a> by SuperBiker and <a style="color:inherit" target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/modular-go-kart-35ed6acb8016410d9b2a32d41ef2ca54">Modular Go-kart</a> by Jungle Jim, <a style="color:inherit" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, repainted and modified</div><div><span>C / H</span><span>Camera (chase, onboard, helmet) / racing line</span></div><div><span>+ / −</span><span>Volume up / down</span></div><div><span>T</span><span>Automatic / manual gears</span></div><div><span>R</span><span>Back on track</span></div><div><span>Q / X / Z</span><span>Traction / anti-wheelie / anti-stall</span></div><div><span>V / M</span><span>Engine sound / mute</span></div><div><span>G / P</span><span>Rookie or Pro / effects</span></div><div><span>F / Esc</span><span>Fullscreen / menu</span></div></div>
 <p class="hint">Racing line: green is go, yellow is get ready, red is brake now. Sit right behind another bike on the straights for a slipstream.</p></section>
 </div>
 <footer><button id="resume" hidden>Resume</button><button id="go" disabled>Loading…</button></footer>
@@ -248,6 +248,21 @@ function starter(){const b=B;if(b.crashed>0||b.running)return;
   if(b.gear===0||b.lever>0.8||antiStall){b.running=true;b.we=Math.max(b.we,3000/9.5493);sfx('start');}else msg('PULL THE CLUTCH OR FIND NEUTRAL',2,'#ffb02e');}
 
 const TCT=[Infinity,1.1,1.0,0.9];
+// ================= KART DRIFT AND BURNOUT: S is the handbrake. With gas on it lights the rear tyres instead of braking =================
+const DR={max:.92};
+function driftIn(h,li){const b=B,b0=b.ds||0,hb=I.rb&&b.thr>.22&&b.surface!==2,al=Math.abs(li);b.boost=Math.max(0,(b.boost||0)-h);let t=null;
+  if(!b.ds){b.drT=0;if(hb&&al>.16&&b.v>9){b.ds=Math.sign(li);b.drN=0;}}
+  if(b.ds){const inw=li*b.ds;b.drN=inw<.05&&!I.rb?(b.drN||0)+h:0;if(b.v<7||b.thr<.12||b.surface===2||b.drN>.22||inw<-.6){const T=b.drT;b.ds=0;if(T>1.8&&b.thr>.12&&b.surface!==2){b.boost=Math.min(1.7,.45+T*.2);b.bl=T>4?2:1;bs3('boost');msg(b.bl>1?'SUPER BOOST':'BOOST',1.1,b.bl>1?'#5fd0ff':'#ffb02e');}}
+    else{b.drT+=h;t=b.ds*clamp(.40+.66*inw,.12,1);}}
+  const sl=b.ds?b.ds*clamp(.46+.46*Math.max(li*b.ds,-.4)+(I.rb?.12:0),.25,DR.max):0;b.dr=(b.dr||0)+(sl-(b.dr||0))*Math.min(1,h*(b.ds?3.4:4.6));
+  // burnout: rolling at speed, on the spot when slow, donuts with steering
+  const bo=hb&&!b.ds&&(b.v<=9||al<=.16);b.bo=(b.bo||0)+((bo?1:0)-(b.bo||0))*Math.min(1,h*(bo?7:9));if(bo)b.boT=(b.boT||0)+h;else{if(b.boT>1.1&&b.v<14&&b.thr>.3&&!I.rb&&b.boost<=0){b.boost=.7;b.bl=1;bs3('boost');msg('LAUNCH',1,'#ffb02e');}b.boT=0;}
+  if(bo&&b.v<9)b.don=(b.don||0)+li*3.4*h*b.bo;else if(b.don){const g=Math.round(b.don/6.28319)*6.28319;b.don-=g;b.don+=-b.don*Math.min(1,h*4);if(Math.abs(b.don)<.004)b.don=0;}
+  return t;}
+function driftOut(h,li){const b=B;if(b.ds){b.v=Math.max(0,b.v-Math.abs(b.dr)*(I.rb?4.6:2.1)*h);b.spin=true;}
+  if(b.bo>.05){b.spin=true;const d=Math.abs(li);if(b.v<9.5){const w=clamp(3.4-d*2.9,.5,3.4);b.v+=(w-b.v)*Math.min(1,h*3.4*b.bo);}else b.v=Math.max(0,b.v-3.2*b.bo*h);b.we+=((15600+700*Math.sin(perfT*23))/9.5493-b.we)*Math.min(1,h*9*b.bo);}
+  if(b.boost>0)b.v=Math.min(b.v+(b.bl>1?11:8)*h,118);}
+function bs3(k){if(!AC||!mixIn)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(420,t+.35);f.type='lowpass';f.frequency.value=1400;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(f);f.connect(g);g.connect(mixIn);o.start(t);o.stop(t+.75);}
 function step(h){if(KT.on&&(diff||!aw)){const d=diff,w=aw;diff=0;aw=true;try{step(h);}finally{diff=d;aw=w;}return;}
   const b=B;
   if(autoG)autoShift(h);
@@ -273,7 +288,7 @@ function step(h){if(KT.on&&(diff||!aw)){const d=diff,w=aw;diff=0;aw=true;try{ste
   const leanIn=clamp(I.leanS+I.keyLean,-1,1);
   // lean request: soft around upright, full range at the end; grass and gravel shrink what the tyres allow
   const li=Math.sign(leanIn)*Math.pow(Math.abs(leanIn),1.22),out=clamp((Math.abs(b.x)-CURB)/1.5,0,1);
-  let target=li*Math.min(KT.on?1.24:1.13,b.v*0.075);if(!diff)target=clamp(target*(1-0.55*out),KT.on?-1.2:-1.08,KT.on?1.2:1.08);
+  let target=li*Math.min(KT.on?1.24:1.13,b.v*0.075);if(!diff)target=clamp(target*(1-0.55*out),KT.on?-1.2:-1.08,KT.on?1.2:1.08);if(KT.on){const q=driftIn(h,leanIn);if(q!=null)target=q*Math.min(1.22,b.v*.075);}else if(B.ds||B.bo||B.dr||B.don)B.ds=B.bo=B.dr=B.don=B.boost=0;
   // weight: quick to start leaning at low speed, heavy at 250+; picking the bike up on the gas is easier, tipping in on the brakes is slower
   const gyro=clamp(b.v/85,0,1),up=Math.abs(target)<Math.abs(b.phi),wn=(8.2-4.0*gyro)*(up?1+0.16*b.thr:1-0.14*b.pf)*(b.thw>0.12?0.45:1),rr=(3.3-1.5*gyro)*(b.thw>0.12?0.4:1);
   b.phiD=(b.phiD||0)+(wn*wn*(target-b.phi)-1.76*wn*(b.phiD||0))*h;b.phiD=clamp(b.phiD,-rr,rr);b.phi+=b.phiD*h;
@@ -292,7 +307,7 @@ function step(h){if(KT.on&&(diff||!aw)){const d=diff,w=aw;diff=0;aw=true;try{ste
   let thrE=b.thr*Math.min(b.tcCut,b.awCut);if(b.limiter||b.shiftCut>0||!b.running)thrE=0;
   let Tcomb=0;
   if(b.blipT>0){b.blipT-=h;const tw=(b.gear>0?RATIO[b.gear-1]:0)*b.v/RW;eng*=0.25;if(b.we<tw)b.we+=Math.min(tw-b.we,7200*h);} // automatic rev-match on downshifts
-  if(typeof MP!=='undefined'&&MP.lock)eng=0;
+  if(typeof MP!=='undefined'&&MP.lock)eng=0;if(KT.on&&b.bo>.3)eng*=.15;
   if(b.running){Tcomb=torque(rpm)*Math.pow(thrE,1.25)*(1-b.dmg*0.35);if(rpm<3300)Tcomb+=clamp((3300-rpm)*0.03,0,25)*(1-thrE);}
   const Tfr=b.we>0?(6+rpm*0.0014)*(b.running?1:1.6):0;
   const Gr=b.gear>0?RATIO[b.gear-1]:0;
@@ -301,7 +316,7 @@ function step(h){if(KT.on&&(diff||!aw)){const d=diff,w=aw;diff=0;aw=true;try{ste
   const longMaxR=Math.sqrt(Math.max(0,(muR*Nr)**2-FyR**2));
   const longMaxF=Math.sqrt(Math.max(0,(muF*Nf)**2-FyF**2));
   if(Fd<0){const f=Math.max(Fd,-0.6*longMaxR);if(f!==Fd){Tc*=f/Fd;Fd=f;}}
-  const Fbr=b.v>0.05?b.pr*0.55*M*G:0;
+  const Fbr=b.v>0.05&&!(KT.on&&b.thr>.22)?b.pr*(KT.on?.95:.55)*M*G:0;
   let Ffb=b.v>0.05?b.pf*1.5*M*G*(b.ths>0?Math.max(0.35,1-b.ths/0.3):1):0;
   if(!diff){Ffb=Math.min(Ffb*(KT.on?1.4:1),longMaxF*0.95,(KT.on?1.9:1.35)*M*G);}
   const demR=Fd-Fbr;let FxR=demR;b.spin=false;let rlock=false;
@@ -325,7 +340,7 @@ function step(h){if(KT.on&&(diff||!aw)){const d=diff,w=aw;diff=0;aw=true;try{ste
   const CdA=((b.thr>0.25&&b.pf<0.05)?0.36:0.52)*(1-0.3*(b.draft||0));
   let Fx=FxR+FxF-0.5*RHO*CdA*b.v*b.v-(b.v>0.05?0.016*M*G:0)-M*G*slopeAt(b.s);
   if(surf===2&&b.v>0.05)Fx-=0.35*M*G;
-  b.v+=Fx/M*h;if(b.v<0)b.v=0;
+  b.v+=Fx/M*h;if(b.v<0)b.v=0;if(KT.on)driftOut(h,leanIn);
   b.ax+=(Fx/M-b.ax)*Math.min(1,h*30);
   const HB=aw?HC:0.68;if(b.thw>0||b.ax>G*LR/HB){const c=Math.cos(b.thw),s=Math.sin(b.thw);
     b.ww+=(b.ax*(HB*c+LR*s)-G*(LR*c-HB*s))/(LR*LR+HB*HB)*h;b.ww*=1-1.5*h;b.thw+=b.ww*h;if(b.thw<=0){b.thw=0;b.ww=0;}
@@ -489,7 +504,7 @@ function updAudio(dt){
   for(const v of au.v){const q=v.o&&list.find(x=>x.o===v.o);if(!q){v.u({rpm:v.r||4000,load:0.5,gain:0,lp:0.6},t);continue;}const o=q.o,vr=(q.d-(v.ld&&v.lo===o?v.ld:q.d))/Math.max(dt,0.004);v.ld=q.d;v.lo=o;v.vr=(v.vr||0)*0.92+clamp(vr,-90,90)*0.08;v.r+=(audRiv(o.rpm||roadRpm(o.v))-v.r)*(1-Math.exp(-dt*14));
     v.u({rpm:v.r*340/(340+v.vr),load:0.8,gain:o.cr?0:(o.kt&&KS.buf?.18:1)*0.36*Math.min(1,Math.pow(5.5/Math.max(q.d,4),1.1)),pan:clamp(q.pan*0.8,-0.8,0.8),lp:clamp(1-q.d/170,0.2,1)},t);}
   const S=(p,v,k=0.08)=>p.setTargetAtTime(v,t,k),sp=clamp(b.v/90,0,1.1),scrub=b.crashed>0||b.v<8?0:clamp((Math.max(b.rearUse||0,b.frontUse||0)-0.9)/0.3,0,1),sl=(b.spin||b.flock||b.rearSlide>0.05)&&b.v>3&&b.crashed<=0?0.8:0;
-  S(au.ride.gain,off?0:1,0.05);S(au.wind.g,0.34*sp*sp*(1-0.3*(b.draft||0)),0.2);S(au.wind.f,180+620*sp,0.2);S(au.tyre.g,0.16*Math.max(scrub*0.4,sl)*(1-0.6*W_.wet));S(au.tyre.f,700+b.v*5);S(au.rain.g,0.03*W_.rain,0.4);S(au.kerb.g,b.v>4&&b.crashed<=0?(b.surface===1?0.8:b.surface===2?0.6:0):0,0.03);
+  S(au.ride.gain,off?0:1,0.05);S(au.wind.g,0.34*sp*sp*(1-0.3*(b.draft||0)),0.2);S(au.wind.f,180+620*sp,0.2);S(au.tyre.g,(KT.on&&(b.ds||b.bo>.2)?.34:0.16)*Math.max(scrub*0.4,sl)*(1-0.6*W_.wet));S(au.tyre.f,700+b.v*5);S(au.rain.g,0.03*W_.rain,0.4);S(au.kerb.g,b.v>4&&b.crashed<=0?(b.surface===1?0.8:b.surface===2?0.6:0):0,0.03);
   ksTick(dt,off);
 }
 // ================= RACING LINE + SPEED PROFILE =================
@@ -509,7 +524,7 @@ const lerpA=(A,s)=>{s=((s%L)+L)%L;const f=s/SEG,i=Math.min(N-1,Math.floor(f)),t=
 const KS={buf:null,own:false,len:20,v:[],bus:null,st:0};
 const ksDB=(m,f)=>new Promise((res,rej)=>{const o=indexedDB.open('apexgp_song',1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>rej(o.error);o.onsuccess=()=>{const t=o.result.transaction('s',m),q=f(t.objectStore('s'));t.oncomplete=()=>{o.result.close();res(q&&q.result);};t.onerror=()=>rej(t.error);};});
 async function ksLoad(){if(!AC)return;KS.st=1;for(const v of KS.v)v.kill();KS.v=[];KS.buf=null;let f=null;try{f=await ksDB('readonly',s=>s.get('f'));}catch(e){}
-  if(f)try{const b=await AC.decodeAudioData(await f.d.slice(0));if(b.duration>1){KS.buf=b;KS.own=true;KS.a=0;KS.len=Math.min(20,b.duration);ksMsg('Playing the first '+Math.round(KS.len)+' s of '+f.n);return;}}catch(e){ksMsg('That file could not be read. Try an mp3, wav or m4a.');}
+  if(f)try{const b=await AC.decodeAudioData(await f.d.slice(0));if(b.duration>1){KS.buf=b;KS.own=true;KS.a=0;KS.len=Math.min(25,b.duration);ksMsg('Playing the first '+Math.round(KS.len)+' s of '+f.n);return;}}catch(e){ksMsg('That file could not be read. Try an mp3, wav or m4a.');}
   try{const r=await fetch('assets/kart_song.mp3'+AV);KS.buf=await AC.decodeAudioData(await r.arrayBuffer());KS.own=false;KS.a=.13;KS.len=20;}catch(e){KS.st=0;KS.next=perfT+10;}}
 const ksMsg=t=>{const e=document.getElementById('songMsg');if(e)e.textContent=t;};
 function ksVoice(o){const s=AC.createBufferSource(),lp=AC.createBiquadFilter(),g=AC.createGain(),p=AC.createStereoPanner?AC.createStereoPanner():null,t=AC.currentTime;s.buffer=KS.buf;s.loop=true;s.loopStart=KS.a;s.loopEnd=KS.a+KS.len;lp.type='lowpass';lp.frequency.value=16000;g.gain.value=0;s.connect(lp);lp.connect(g);if(p){g.connect(p);p.connect(mixIn);}else g.connect(mixIn);s.start(t,KS.a+(Date.now()/1000)%KS.len);
@@ -1411,8 +1426,8 @@ function kartFor(k){if(k.kart)return k.kart;const lv=k.lv,m=k.mats,K={g:new THRE
     setBones(M,P);for(let i=0;i<14;i++)bones[i].matrix.copy(M[MORD[i]]);he.position.set(P.S.x+sway*.06,P.S.y+.182,P.S.z-.065);he.rotation.set(.03,-look,-sway*.22,'YXZ');nk.position.set(P.S.x+sway*.03,P.S.y+.075,P.S.z-.025);};
   K.pose(0,0,0);K.g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});K.cam=new THREE.Object3D();K.cam.position.set(0,1.12,-.55);K.b.add(K.cam);K.rc=new THREE.Object3D();K.rc.position.set(0,.05,.05);K.g.add(K.rc);k.kart=K;return K;}
 function setKart(k,on){on=!!on&&!!NG&&!!NG.k_b;if(!!k.kt===on)return;k.kt=on;if(on){const K=kartFor(k);k.bk0={helm:k.helm,rider:k.rider,camMount:k.camMount,rearContact:k.rearContact};k.helm=K.helm;k.rider=K.rider;k.camMount=K.cam;k.rearContact=K.rc;}else Object.assign(k,k.bk0);k.lean.visible=!on;k.kart.g.visible=on;k.rider.visible=true;}
-function kartVis(k,phi,v,ax,dt,brk,kap,d=0){const K=k.kart;if(!K)return;const e=Math.min(1,dt*9);K.st+=(clamp((kap||0)*1.1*1.6+phi*.20,-.45,.45)-K.st)*e;K.r+=(phi*.050-K.r)*e;K.p+=(clamp((ax||0)*.0032,-.035,.03)-K.p)*e;K.y+=(phi*.13*clamp(v/18,0,1)-K.y)*Math.min(1,dt*6);
-  const t=perfT*31+k.root.id,jt=Math.min(1,v/50)*.0022;K.g.position.y=((k.gR||0)+(k.gF||0))/2;K.g.rotation.y=-K.y;K.b.rotation.set(K.p,0,K.r);K.b.position.y=jt*(Math.sin(t)+Math.sin(t*1.7));for(const w of K.w){w.r.rotation.x-=v/(w.f?.197:.226)*dt;if(w.f)w.a.rotation.y=-K.st;}
+function kartVis(k,phi,v,ax,dt,brk,kap,d=0,dr=0,sp=0,don=0){const K=k.kart;if(!K)return;const e=Math.min(1,dt*9);K.st+=(clamp((kap||0)*1.1*1.6+phi*.20-dr*.75,-.55,.55)-K.st)*e;K.r+=(phi*.050+dr*.05-K.r)*e;K.p+=(clamp((ax||0)*.0032,-.035,.03)-K.p)*e;K.y+=(phi*.13*clamp(v/18,0,1)-K.y)*Math.min(1,dt*6);
+  const t=perfT*31+k.root.id,jt=Math.min(1,v/50)*.0022;K.g.position.y=((k.gR||0)+(k.gF||0))/2;K.g.rotation.y=-K.y-dr-don;K.b.rotation.set(K.p,0,K.r);K.b.position.y=jt*(Math.sin(t)+Math.sin(t*1.7));for(const w of K.w){w.r.rotation.x-=(v+(w.f?0:sp*55))/(w.f?.197:.226)*dt;if(w.f)w.a.rotation.y=-K.st;}
   const an=-K.st*2.1;K.sw.quaternion.setFromAxisAngle(KJ.ax,an);if(d<45)K.pose(an,clamp(-phi*.55,-.6,.6),clamp(K.st*1.1,-.45,.45));K.tm.emissiveIntensity=brk?3.2:.3;
   const l=d>22?1:0;if(l!==K.l){K.l=l;for(const[q,n]of K.lp)q.geometry=NG[l?n+'2':n];K.mesh.geometry=l?NG.rid2:NG.rid;K.hm.geometry=l?NG.hel2:NG.hel;K.g.traverse(o=>{if(o.isMesh)o.castShadow=!l;});}}
 function toggleKart(on){if(!NG||!NG.k_b)return;KT.on=on;try{sessionStorage.setItem('apexgp_kart',on?'1':'0');}catch(e){}setKart(bike,on);window.__fillBikes&&window.__fillBikes();}
@@ -1464,8 +1479,21 @@ function applyModel(buf,rot,hideRider){return new Promise((res,rej)=>{
 function clearModel(){if(customModel){bike.body.remove(customModel);customModel=null;}setStock(true);modelHideRider=false;}
 
 // ================= PARTICLES =================
-const smokePool=[];for(let i=0;i<90;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color:0xdddddd,transparent:true,depthWrite:false,opacity:0}));sp.visible=false;scene.add(sp);smokePool.push({sp,life:0,max:1,v:new THREE.Vector3()});}
+const smokePool=[];for(let i=0;i<240;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color:0xdddddd,transparent:true,depthWrite:false,opacity:0}));sp.visible=false;scene.add(sp);smokePool.push({sp,life:0,max:1,v:new THREE.Vector3()});}
 let smokeI=0;
+// black lines on the road, shared by everyone's kart
+const SKN=1600,skP=new Float32Array(SKN*12),skA=new Float32Array(SKN*4),skG=new THREE.BufferGeometry();let skI=0;
+{const ix=[];for(let i=0;i<SKN;i++){const k=i*4;ix.push(k,k+1,k+2,k,k+2,k+3);}skG.setAttribute('position',new THREE.BufferAttribute(skP,3).setUsage(THREE.DynamicDrawUsage));skG.setAttribute('al',new THREE.BufferAttribute(skA,1).setUsage(THREE.DynamicDrawUsage));skG.setIndex(ix);
+ const m=new THREE.MeshBasicMaterial({color:0x08080a,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float al;varying float vAl;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAl=al;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vAl;').replace('#include <map_fragment>','diffuseColor.a*=vAl;');};
+ const q=new THREE.Mesh(skG,m);q.frustumCulled=false;q.renderOrder=1;q.receiveShadow=false;scene.add(q);}
+const _k1=new THREE.Vector3(),_k2=new THREE.Vector3();
+function skidAt(K,i,x,on,al){const w=.13;_k1.set(x-w,.018,-.10);_k2.set(x+w,.018,-.10);K.g.localToWorld(_k1);K.g.localToWorld(_k2);const p=(K.sk||(K.sk=[null,null]))[i];
+  if(on&&p){const d=Math.hypot(_k1.x-p[0],_k1.z-p[2]);if(d<.22)return;if(d<14){const k=skI++%SKN;skP.set([p[0],p[1],p[2],p[3],p[4],p[5],_k2.x,_k2.y,_k2.z,_k1.x,_k1.y,_k1.z],k*12);skA.set([p[6],p[6],al,al],k*4);skG.attributes.position.needsUpdate=skG.attributes.al.needsUpdate=true;}}
+  K.sk[i]=on?[_k1.x,_k1.y,_k1.z,_k2.x,_k2.y,_k2.z,al]:null;}
+// everything you see for one kart: tyre smoke, marks, flames. a = how hard the rear tyres are lit, 0..1
+function kartFx(k,a,bst,v,h,dt,near){const K=k.kart;if(!K)return;K.sp=a;if(!near)return;for(let i=0;i<2;i++)skidAt(K,i,i?.535:-.535,a>.22,clamp(a,0,1)*.62);
+  if(a>.12){K.sm=(K.sm||0)+dt*(26+70*a);while(K.sm>1){K.sm--;const s=R()<.5?-1:1;tv2.set(s*(.50+R()*.12),.07,.02+R()*.12);K.g.localToWorld(tv2);const u=v*(.05+R()*.12);smoke(tv2,V(Math.sin(h)*u+(R()-.5)*1.5,.55+R()*.9,-Math.cos(h)*u+(R()-.5)*1.5),.55+a*(.5+R()*.55),1.2+R()*1.3*a,0xe4e4e6);}}
+  if(bst>0)for(const s of[-.16,.16]){tv2.set(s,.30,.24+R()*.12);K.g.localToWorld(tv2);smoke(tv2,V(Math.sin(h)*v*.8,.2,-Math.cos(h)*v*.8),.16+R()*.10,.10,bst>1?0x58c8ff:0xff9020);}}
 function smoke(p,vel,size=0.6,life=1.6,col=0xdddddd){const o=smokePool[smokeI++%smokePool.length];o.sp.material.color.set(col);o.sp.position.copy(p);o.v.copy(vel);o.life=o.max=life;o.size=size;o.sp.visible=true;}
 const NSP=300,spGeo=new THREE.BufferGeometry(),spPos=new Float32Array(NSP*3),spCol=new Float32Array(NSP*3),spV=new Float32Array(NSP*3),spL=new Float32Array(NSP);
 spGeo.setAttribute('position',new THREE.BufferAttribute(spPos,3));spGeo.setAttribute('color',new THREE.BufferAttribute(spCol,3));
@@ -1489,7 +1517,7 @@ function gndY(s,x){const a=Math.abs(x),z=zone[segOf(((s%L)+L)%L)];if(a<=HALF)ret
 function plant(k,phi,pt,s,x,dt){const c=Math.max(.35,Math.cos(phi)),e=k.gR===undefined?1:1-Math.exp(-dt*28),r=gndY(s,x),f=gndY(s+WB,x);k.gR=k.gR===undefined?r:k.gR+(r-k.gR)*e;k.gF=k.gF===undefined?f:k.gF+(f-k.gF)*e;
   k.lean.position.y=k.gR+TYR(phi)-RW*Math.cos(phi);k.steer.position.y=((TYF(phi)+k.gF-k.lean.position.y)/c-WB*Math.sin(pt))/Math.cos(pt);}
 const hcam={y:0,p:0,pv:0,r:0,rv:0};
-function updVisual(dt){if(KT.on!==!!bike.kt)setKart(bike,KT.on);if(!KT.on)return updVis0(dt);const p=B.phi,q=B.thw,r=B.ths;B.phi=B.thw=B.ths=0;updVis0(dt*KT.K);B.phi=p;B.thw=q;B.ths=r;kartVis(bike,B.crashed>0?0:p,B.v,B.ax,dt*KT.K,B.pf>.05||B.pr>.05,B.kb||kapAt(B.s));if(Math.abs(p)>.80&&B.v>14&&started&&!paused&&R()<.8){const s=R()<.5?-1:1,f=frameAt(B.s).h+B.psi;tv2.set(s*.53,.06,-.05);bike.kart.g.localToWorld(tv2);smoke(tv2,V(Math.sin(f)*B.v*.25,.5,-Math.cos(f)*B.v*.25),.45,1.1);}}
+function updVisual(dt){if(KT.on!==!!bike.kt)setKart(bike,KT.on);if(!KT.on)return updVis0(dt);const p=B.phi,q=B.thw,r=B.ths;B.phi=B.thw=B.ths=0;updVis0(dt*KT.K);B.phi=p;B.thw=q;B.ths=r;kartVis(bike,B.crashed>0?0:p,B.v,B.ax,dt*KT.K,B.pf>.05||B.pr>.05&&!(B.thr>.22),B.kb||kapAt(B.s),0,B.dr||0,B.bo||0,B.don||0);if(started&&!paused&&!(ROOMS&&BR.on)&&!(RETRO&&RM.m)){const a=B.crashed>0?0:Math.max(B.bo||0,Math.min(1,Math.abs(B.dr||0)*1.7),Math.abs(p)>.95&&B.v>14?.2:0);kartFx(bike,a,B.boost>0?(B.bl||1):0,B.v*KT.K,frameAt(B.s).h+B.psi,dt,true);if(B.ds&&B.drT>.45){if((B.drM=(B.drM||0)-dt)<=0){B.drM=.12;msg('DRIFT  '+(B.drT/KT.K).toFixed(1)+' s  ·  '+Math.round(Math.abs(B.dr)*57.3)+'°'+(B.drT>4?'  ·  SUPER BOOST READY':B.drT>1.8?'  ·  BOOST READY':''),.3,B.drT>4?'#5fd0ff':B.drT>1.8?'#ffb02e':'#ffffff');}}}}
 function updVis0(dt){
   const b=B,f=frameAt(b.s),yaw=f.h+b.psi;
   const rx=Math.cos(f.h),rz=Math.sin(f.h);
@@ -1709,7 +1737,7 @@ const safeName=s=>String(s||'').replace(/[^\p{L}\p{N} _.\-]/gu,'').slice(0,16)||
 const safeCol=c=>/^#[0-9a-f]{6}$/i.test(String(c))?c:'#cccccc';
 const mkCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c;};
 function mpProgress(){return MP.racing?(MP.cross-1)*L+B.s:B.s;}
-function mpState(){const b=B,st={n:MP.name,c:MP.color,trk:trackKey,s:+b.s.toFixed(2),x:+b.x.toFixed(2),p:+b.phi.toFixed(3),v:ROOMS&&BR.on?0:+(b.v*KX()).toFixed(1),kt:KT.on?1:0,w:+b.thw.toFixed(2),cr:b.crashed>0?1:0,
+function mpState(){const b=B,st={n:MP.name,c:MP.color,trk:trackKey,s:+b.s.toFixed(2),x:+b.x.toFixed(2),p:+b.phi.toFixed(3),v:ROOMS&&BR.on?0:+(b.v*KX()).toFixed(1),kt:KT.on?1:0,dr:KT.on?+((B.dr||0)+(B.don||0)).toFixed(2):0,bo:KT.on?+Math.max(B.bo||0,Math.min(1,Math.abs(B.dr||0)*1.7)).toFixed(2):0,bt:KT.on&&B.boost>0?B.bl||1:0,w:+b.thw.toFixed(2),cr:b.crashed>0?1:0,
   lap:MP.cross,pr:+mpProgress().toFixed(1),fin:MP.finT,rid:MP.race?MP.race.id:null,slot:MP.slot};
   if(MP.host&&MP.race)st.race={id:MP.race.id,laps:MP.race.laps,trk:MP.race.trk,wx:MP.race.wx,left:Math.round(MP.startAt-performance.now()),wait:MP.wait?1:0};
   if(MP.host)st.host=1;return st;}
@@ -1784,7 +1812,7 @@ function mpUpdate(dt){
     const k=b.t>a.t?clamp((rt-a.t)/(b.t-a.t),0,1):1;let ds=b.s-a.s;if(ds>L/2)ds-=L;if(ds<-L/2)ds+=L;
     const sx=a.s+ds*k,xx=a.x+(b.x-a.x)*k,ph=a.p+(b.p-a.p)*k,f=frameAt(sx);
     G.g.position.set(f.x+Math.cos(f.h)*xx,f.y,f.z+Math.sin(f.h)*xx);G.g.rotation.set(Math.atan(slopeAt(sx)),-f.h,0,'YXZ');
-    G.lean.rotation.z=-(b.cr?Math.sign(ph||1)*1.45:ph);if(G.sp){const dd=G.g.position.distanceTo(camera.position),k2=clamp(dd/14,1,18);G.sp.scale.set(1.6*k2,0.4*k2,1);G.sp.position.y=2.1+0.25*(k2-1);}G.wh.rotation.x=a.w+(b.w-a.w)*k;plant(G.k,b.cr?0:ph,Math.min(0,a.w+(b.w-a.w)*k),sx,xx,dt);G.k.lod(G.g.position.distanceTo(camera.position));if(!!st.kt!==!!G.k.kt)setKart(G.k,!!st.kt);if(G.k.kt)kartVis(G.k,b.cr?0:ph,+st.v||0,0,dt,0,kapAt(sx),G.g.position.distanceTo(camera.position));else G.k.pose(ph,0.5,0,dt);{const w=(+st.v||0)/RW*dt;G.k.rearW.rotation.x-=w;G.k.frontW.rotation.x-=w;}
+    G.lean.rotation.z=-(b.cr?Math.sign(ph||1)*1.45:ph);if(G.sp){const dd=G.g.position.distanceTo(camera.position),k2=clamp(dd/14,1,18);G.sp.scale.set(1.6*k2,0.4*k2,1);G.sp.position.y=2.1+0.25*(k2-1);}G.wh.rotation.x=a.w+(b.w-a.w)*k;plant(G.k,b.cr?0:ph,Math.min(0,a.w+(b.w-a.w)*k),sx,xx,dt);G.k.lod(G.g.position.distanceTo(camera.position));if(!!st.kt!==!!G.k.kt)setKart(G.k,!!st.kt);if(G.k.kt){const dc=G.g.position.distanceTo(camera.position),bo=b.cr?0:+st.bo||0;let e=(+st.dr||0)-(G.dr||0);e-=Math.round(e/6.28319)*6.28319;G.dr=(G.dr||0)+e*Math.min(1,dt*12);kartVis(G.k,b.cr?0:ph,+st.v||0,0,dt,0,kapAt(sx),dc,G.dr,bo);kartFx(G.k,bo,+st.bt||0,+st.v||0,frameAt(sx).h,dt,dc<160);}else G.k.pose(ph,0.5,0,dt);{const w=(+st.v||0)/RW*dt;G.k.rearW.rotation.x-=w;G.k.frontW.rotation.x-=w;}
   }
 }
 async function mpConnect(code,create){
@@ -2278,7 +2306,7 @@ function frameBody(t){
     hint.textContent=steerMode==='keys'?'Hold A to lean left, D to lean right. The mouse is only throttle (up/down) and the buttons (clutch / front brake).':'Move the mouse left/right to lean, up/down for throttle. A / D are switched off.';};
   seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;steerMode=b.dataset.v;I.lean=0;I.leanS=0;I.keyLean=0;try{localStorage.setItem('apexgp_steer',steerMode);}catch(err){}paint();});paint();}
 {const sel=document.getElementById('bikeSel'),hint=document.getElementById('bikeHint');
-  const fill=()=>{sel.innerHTML=ENGINES.map((e,i)=>`<option value="${i}">${e.name}</option>`).join('')+(NG&&NG.k_b?'<option value="kart">KART (2x speed)</option>':'');sel.value=KT.on?'kart':String(engType);hint.textContent=KT.on?'Go-kart, over twice as fast with far stronger brakes. Works in friend races too, and you can swap in the middle of one: press V or K.':ENGINES[engType].hint;};
+  const fill=()=>{sel.innerHTML=ENGINES.map((e,i)=>`<option value="${i}">${e.name}</option>`).join('')+(NG&&NG.k_b?'<option value="kart">KART (2x speed)</option>':'');sel.value=KT.on?'kart':String(engType);hint.textContent=KT.on?'Go-kart, over twice as fast with far stronger brakes. Gas + S = burnout, add steering to drift, hold it for a boost. Works in friend races too, and you can swap in the middle of one: press V or K.':ENGINES[engType].hint;};
   fill();sel.addEventListener('change',()=>{if(sel.value==='kart'){toggleKart(true);return;}if(KT.on)toggleKart(false);setEngine(+sel.value);try{localStorage.setItem('apexgp_bike',engType);}catch(e){}fill();});
   window.__fillBikes=fill;}
 {const tabs=[...document.querySelectorAll('#tabs button')],secs=[...document.querySelectorAll('section[data-p]')],common=document.getElementById('common');
