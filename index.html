@@ -83,7 +83,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <p class="hint" id="modelMsg">Optional. It's sized to fit automatically and saved in this browser.</p>
 </section>
 <section data-p="ctl" hidden><div class="grid">
-<div><span>Mouse down / up</span><span>Open / close throttle</span></div><div><span>Mouse sideways or A / D</span><span>Lean (pick one in Settings)</span></div><div><span>Right click</span><span>Front brake, hold for more</span></div><div><span>S</span><span>Rear brake</span></div><div><span>Space</span><span>Gear up</span></div><div><span>Ctrl or Shift</span><span>Gear down</span></div><div><span>Left click</span><span>Clutch</span></div><div><span>S + gas</span><span>Kart: burnout, steer to drift</span></div><div><span>K</span><span>Swap bike / kart</span></div><div><span>E</span><span>Start the engine</span></div><div style="grid-column:1/-1;opacity:.6;font-size:11px;display:block">Bike and kart based on <a style="color:inherit" target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/supergp-v1-7470a25431404034ab7521135eada178">SuperGP v1</a> by SuperBiker and <a style="color:inherit" target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/modular-go-kart-35ed6acb8016410d9b2a32d41ef2ca54">Modular Go-kart</a> by Jungle Jim, <a style="color:inherit" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, repainted and modified</div><div><span>C / H</span><span>Camera (chase, onboard, helmet) / racing line</span></div><div><span>+ / −</span><span>Volume up / down</span></div><div><span>T</span><span>Automatic / manual gears</span></div><div><span>R</span><span>Back on track</span></div><div><span>Q / X / Z</span><span>Traction / anti-wheelie / anti-stall</span></div><div><span>V / M</span><span>Engine sound / mute</span></div><div><span>G / P</span><span>Rookie or Pro / effects</span></div><div><span>F / Esc</span><span>Fullscreen / menu</span></div></div>
+<div><span>Mouse down / up</span><span>Open / close throttle</span></div><div><span>Mouse sideways or A / D</span><span>Lean (pick one in Settings)</span></div><div><span>Right click</span><span>Front brake, hold for more</span></div><div><span>S</span><span>Rear brake</span></div><div><span>Space</span><span>Gear up</span></div><div><span>Ctrl or Shift</span><span>Gear down</span></div><div><span>Left click</span><span>Clutch</span></div><div><span>Space</span><span>Kart: nitro</span></div><div><span>S + gas</span><span>Kart: burnout, steer to drift</span></div><div><span>K</span><span>Swap bike / kart</span></div><div><span>E</span><span>Start the engine</span></div><div style="grid-column:1/-1;opacity:.6;font-size:11px;display:block">Bike and kart based on <a style="color:inherit" target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/supergp-v1-7470a25431404034ab7521135eada178">SuperGP v1</a> by SuperBiker and <a style="color:inherit" target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/modular-go-kart-35ed6acb8016410d9b2a32d41ef2ca54">Modular Go-kart</a> by Jungle Jim, <a style="color:inherit" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, repainted and modified</div><div><span>C / H</span><span>Camera (chase, onboard, helmet) / racing line</span></div><div><span>+ / −</span><span>Volume up / down</span></div><div><span>T</span><span>Automatic / manual gears</span></div><div><span>R</span><span>Back on track</span></div><div><span>Q / X / Z</span><span>Traction / anti-wheelie / anti-stall</span></div><div><span>V / M</span><span>Engine sound / mute</span></div><div><span>G / P</span><span>Rookie or Pro / effects</span></div><div><span>F / Esc</span><span>Fullscreen / menu</span></div></div>
 <p class="hint">Racing line: green is go, yellow is get ready, red is brake now. Sit right behind another bike on the straights for a slipstream.</p></section>
 </div>
 <footer><button id="resume" hidden>Resume</button><button id="go" disabled>Loading…</button></footer>
@@ -261,9 +261,9 @@ function driftIn(h,li){const b=B,b0=b.ds||0,hb=I.rb&&b.thr>.22&&b.surface!==2,al
   return t;}
 function driftOut(h,li){const b=B;if(b.ds){b.v=Math.max(0,b.v-Math.abs(b.dr)*(I.rb?4.6:2.1)*h);b.spin=true;}
   if(b.bo>.05){b.spin=true;const d=Math.abs(li);if(b.v<9.5){const w=clamp(3.4-d*2.9,.5,3.4);b.v+=(w-b.v)*Math.min(1,h*3.4*b.bo);}else b.v=Math.max(0,b.v-3.2*b.bo*h);b.we+=((15600+700*Math.sin(perfT*23))/9.5493-b.we)*Math.min(1,h*9*b.bo);}
-  if(b.boost>0)b.v=Math.min(b.v+(b.bl>1?11:8)*h,118);}
+  if(KT.nt>0&&b.thr>.2&&b.v<88)b.v+=8*h;if(b.boost>0)b.v=Math.min(b.v+(b.bl>1?11:8)*h,118);}
 function bs3(k){if(!AC||!mixIn)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(420,t+.35);f.type='lowpass';f.frequency.value=1400;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(f);f.connect(g);g.connect(mixIn);o.start(t);o.stop(t+.75);}
-function step(h){if(KT.on&&(diff||!aw)){const d=diff,w=aw;diff=0;aw=true;try{step(h);}finally{diff=d;aw=w;}return;}
+function step(h){if(KT.on&&(diff||!aw||!autoG)){const d=diff,w=aw,ag=autoG;diff=0;aw=autoG=true;try{step(h);}finally{diff=d;aw=w;autoG=ag;}return;}
   const b=B;
   if(autoG)autoShift(h);
   b.thr+=(clamp(I.thrRaw,0,1)-b.thr)*Math.min(1,h*30);
@@ -290,7 +290,7 @@ function step(h){if(KT.on&&(diff||!aw)){const d=diff,w=aw;diff=0;aw=true;try{ste
   const li=Math.sign(leanIn)*Math.pow(Math.abs(leanIn),1.22),out=clamp((Math.abs(b.x)-CURB)/1.5,0,1);
   let target=li*Math.min(KT.on?1.24:1.13,b.v*0.075);if(!diff)target=clamp(target*(1-0.55*out),KT.on?-1.2:-1.08,KT.on?1.2:1.08);if(KT.on){const q=driftIn(h,leanIn);if(q!=null)target=q*Math.min(1.22,b.v*.075);}else if(B.ds||B.bo||B.dr||B.don)B.ds=B.bo=B.dr=B.don=B.boost=0;
   // weight: quick to start leaning at low speed, heavy at 250+; picking the bike up on the gas is easier, tipping in on the brakes is slower
-  const gyro=clamp(b.v/85,0,1),up=Math.abs(target)<Math.abs(b.phi),wn=(8.2-4.0*gyro)*(up?1+0.16*b.thr:1-0.14*b.pf)*(b.thw>0.12?0.45:1),rr=(3.3-1.5*gyro)*(b.thw>0.12?0.4:1);
+  const gyro=clamp(b.v/85,0,1),up=Math.abs(target)<Math.abs(b.phi),wn=(KT.on?1.4:1)*(8.2-4.0*gyro)*(up?1+0.16*b.thr:1-0.14*b.pf)*(b.thw>0.12?0.45:1),rr=(3.3-1.5*gyro)*(b.thw>0.12?0.4:1)*(KT.on?1.5:1);
   b.phiD=(b.phiD||0)+(wn*wn*(target-b.phi)-1.76*wn*(b.phiD||0))*h;b.phiD=clamp(b.phiD,-rr,rr);b.phi+=b.phiD*h;
   const ax=Math.abs(b.x),surf=ax<=HALF-0.3?0:(ax<=HALF&&!zone[segOf(b.s)])?1:ax<=HALF?0:ax<=CURB?1:(zone[segOf(b.s)]&&ax<=CURB+2.2)?1:THM&&THM!=='block'?1:2;b.surface=surf;
   const muS=(surf===0?1:surf===1?0.88*(1-0.45*W_.wet):0.42)*(surf===2?1:gripWet());
@@ -326,7 +326,7 @@ function step(h){if(KT.on&&(diff||!aw)){const d=diff,w=aw;diff=0;aw=true;try{ste
   let TcU=Tc;if((b.spin||rlock)&&Math.abs(demR)>1e-6)TcU=Tc*FxR/demR;
   b.we+=(Tcomb-Tfr-TcU)/IE*h;if(b.we<0)b.we=0;
   const rpm2=b.we*9.5493;
-  if(b.running&&rpm2<1000){b.running=false;msg('STALLED — clutch in, E to restart',2.4,'#ffb02e');}
+  if(KT.on&&b.running&&rpm2<1900)b.we=1900/9.5493;else if(b.running&&rpm2<1000){b.running=false;msg('STALLED — clutch in, E to restart',2.4,'#ffb02e');}
   if(rpm2>19500&&b.running){b.dmg=Math.min(1,b.dmg+h*0.4);if(rpm2>21000)blow();}
   let FxF=-Ffb;b.flock=false;
   if(Ffb>longMaxF&&b.v>0.5){FxF=-longMaxF*0.8;b.flock=true;}
@@ -345,6 +345,7 @@ function step(h){if(KT.on&&(diff||!aw)){const d=diff,w=aw;diff=0;aw=true;try{ste
   const HB=aw?HC:0.68;if(b.thw>0||b.ax>G*LR/HB){const c=Math.cos(b.thw),s=Math.sin(b.thw);
     b.ww+=(b.ax*(HB*c+LR*s)-G*(LR*c-HB*s))/(LR*LR+HB*HB)*h;b.ww*=1-1.5*h;b.thw+=b.ww*h;if(b.thw<=0){b.thw=0;b.ww=0;}
     if(!diff&&b.thw>0.8){b.thw=0.8;b.ww=Math.min(b.ww,0);}}
+  if(KT.on){b.thw=b.ww=0;b.ths=0;wh.t=wh.d=0;}
   if(b.thw>0.06&&b.v>2){wh.t+=h;wh.d+=b.v*h;}else if(wh.t>0){if(wh.t>1){const sc=wh.d;msg('WHEELIE  '+wh.t.toFixed(1)+' s · '+Math.round(sc)+' m'+(sc>wh.best?'  · NEW BEST':''),2.6,sc>wh.best?'#c77dff':'#ffd23f');if(sc>wh.best){wh.best=sc;try{localStorage.setItem('apexgp_whbest',sc);}catch(e){}}}wh.t=0;wh.d=0;}
   b.dB+=((-FxF+Math.min(Fbr,longMaxR))/M-b.dB)*Math.min(1,h*30);const dcl=b.dB,LS=0.85;
   if(b.ths>0||dcl>G*LS/HC){const c=Math.cos(b.ths),s=Math.sin(b.ths);
@@ -1404,8 +1405,8 @@ function makeBike(lv){
   let lod=0,sh=true;const cast=[];root.traverse(o=>{if(o.isMesh&&o.castShadow)cast.push(o);});
   k.lod=d=>{const l=d>20?1:0,s=d<20;if(l!==lod){lod=l;if(NG){for(const[q,n]of LP)q.geometry=NG[l?n+'2':n];mesh.geometry=l?NG.rid2:NG.rid;}else{bm.geometry=l?GEO.body2:GEO.body;mesh.geometry=l?GEO.rider2:GEO.rider;}hm.geometry=NG?(l?NG.hel2:NG.hel):l?GEO.helm2:GEO.helm;}mech.visible=d<90;if(s!==sh){sh=s;for(const o of cast)o.castShadow=s;}};
   k.stock=body.children.filter(o=>o!==rider&&o!==rc&&o!==cm);return k;}
-// ================= KART: same controls, same tracks, but the whole world runs 2.25x faster and it corners and brakes harder =================
-const KT={on:false,K:2.25};try{localStorage.removeItem('apexgp_kart');KT.on=sessionStorage.getItem('apexgp_kart')==='1';}catch(e){}if(!NG||!NG.k_b)KT.on=false;
+// ================= KART: same controls, same tracks, same top speed as the bikes, corners and brakes harder, and has a nitro that speeds the whole kart up for a moment =================
+const KT={on:false,K:1,nt:0,ch:1,NK:2,ND:2.6,RC:9};try{localStorage.removeItem('apexgp_kart');KT.on=sessionStorage.getItem('apexgp_kart')==='1';}catch(e){}if(!NG||!NG.k_b)KT.on=false;
 const KX=()=>KT.on?KT.K:1;
 const kdTex=lv=>ctex(512,512,(g,w,h)=>{g.clearRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.font='700 230px "Chakra Petch",sans-serif';g.lineWidth=34;g.strokeStyle=lv.c;g.strokeText(lv.num,256,136,470);g.fillStyle=lv.b;g.fillText(lv.num,256,136,470);g.font='700 170px "Chakra Petch",sans-serif';g.lineWidth=20;g.strokeText('APEX',256,392,480);g.fillText('APEX',256,392,480);});
 const KJ={H:[0,.305,-.285],S:[0,.885,-.425],hp:[.10,.295,-.30],an:[.135,.255,-1.05],to:[.145,.365,-1.15],wc:[0,.585,-.985],ax:new THREE.Vector3(0,.50,.866)};
@@ -1431,6 +1432,13 @@ function kartVis(k,phi,v,ax,dt,brk,kap,d=0,dr=0,sp=0,don=0){const K=k.kart;if(!K
   const an=-K.st*2.1;K.sw.quaternion.setFromAxisAngle(KJ.ax,an);if(d<45)K.pose(an,clamp(-phi*.55,-.6,.6),clamp(K.st*1.1,-.45,.45));K.tm.emissiveIntensity=brk?3.2:.3;
   const l=d>22?1:0;if(l!==K.l){K.l=l;for(const[q,n]of K.lp)q.geometry=NG[l?n+'2':n];K.mesh.geometry=l?NG.rid2:NG.rid;K.hm.geometry=l?NG.hel2:NG.hel;K.g.traverse(o=>{if(o.isMesh)o.castShadow=!l;});}}
 function toggleKart(on){if(!NG||!NG.k_b)return;KT.on=on;try{sessionStorage.setItem('apexgp_kart',on?'1':'0');}catch(e){}setKart(bike,on);window.__fillBikes&&window.__fillBikes();}
+
+// nitro: one press = a full burst, then the tank refills by itself. Drifting refills it faster
+function nitro(){if(!KT.on||(typeof MP!=='undefined'&&MP.lock)||B.crashed>0)return;if(KT.nt>0)return;if(KT.ch<1){msg('NITRO '+Math.floor(KT.ch*100)+'%  ·  drift to charge faster',.8);return;}KT.nt=KT.ND;KT.ch=0;KT.rd=0;msg('NITRO!',1.1,'#5fd0ff');nitSnd();}
+function nitTick(dt){if(!KT.on||B.crashed>0){KT.nt=0;KT.K=1;if(!KT.on)return;}
+  if(KT.nt>0)KT.nt=Math.max(0,KT.nt-dt);else if(KT.ch<1){KT.ch=Math.min(1,KT.ch+dt/KT.RC*(1+Math.min(1,Math.abs(B.dr||0)*1.6)*2));if(KT.ch>=1)msg('NITRO READY  ·  SPACE',1.1,'#5fd0ff');}
+  const t=KT.nt>0?KT.NK:1;KT.K+=(t-KT.K)*(1-Math.exp(-dt*(t>1?4.5:1.5)));if(KT.nt<=0&&KT.K<1.004)KT.K=1;}
+function nitSnd(){if(!AC||!mixIn)return;const t=AC.currentTime,n=AC.sampleRate*3|0,bf=AC.createBuffer(1,n,AC.sampleRate),d=bf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const o=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();o.buffer=bf;f.type='bandpass';f.Q.value=.8;f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(2200,t+.4);f.frequency.exponentialRampToValueAtTime(500,t+2.9);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.30,t+.06);g.gain.linearRampToValueAtTime(.13,t+.5);g.gain.linearRampToValueAtTime(0,t+2.9);o.connect(f);f.connect(g);g.connect(mixIn);o.start(t);bs3('n');}
 const bike=makeBike(LIV[0]);scene.add(bike.root);if(KT.on)setKart(bike,true);
 const tv1=new THREE.Vector3(),tv2=new THREE.Vector3();
 // ================= WEATHER VISUALS =================
@@ -1479,22 +1487,78 @@ function applyModel(buf,rot,hideRider){return new Promise((res,rej)=>{
 function clearModel(){if(customModel){bike.body.remove(customModel);customModel=null;}setStock(true);modelHideRider=false;}
 
 // ================= PARTICLES =================
-const smokePool=[];for(let i=0;i<240;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color:0xdddddd,transparent:true,depthWrite:false,opacity:0}));sp.visible=false;scene.add(sp);smokePool.push({sp,life:0,max:1,v:new THREE.Vector3()});}
-let smokeI=0;
+// ================= SMOKE AND DUST: soft lit volumes that billow, thin out and stay behind, sorted and drawn in one call =================
+const SMN=700,smL=[],smFree=[];for(let i=0;i<SMN;i++)smFree.push({x:0,y:0,z:0,vx:0,vy:0,vz:0,life:0,max:1,s:0,g:0,a:0,r:0,w:0,sd:0,cr:1,cg:1,cb:1,d:0});
+const smNz=(()=>{const n=128,d=new Uint8Array(n*n*4),lat=q=>{const g=new Float32Array(q*q);for(let i=0;i<g.length;i++)g[i]=R();return(x,y)=>{x*=q;y*=q;const xi=x|0,yi=y|0,u=x-xi,v=y-yi,a=u*u*(3-2*u),b=v*v*(3-2*v),G=(i,j)=>g[(j%q)*q+i%q];return(G(xi,yi)*(1-a)+G(xi+1,yi)*a)*(1-b)+(G(xi,yi+1)*(1-a)+G(xi+1,yi+1)*a)*b;};},o=[4,8,16,32].map(lat);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){let v=0,w=.5;for(const f of o){const q=f(x/n,y/n);v+=(1-Math.abs(q*2-1))*w*.5+q*w*.5;w*=.5;}d.fill(clamp(v/.94*255,0,255),(y*n+x)*4,(y*n+x)*4+4);}
+  const t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;})();
+const smG=new THREE.InstancedBufferGeometry(),smA=new Float32Array(SMN*4),smB=new Float32Array(SMN*4),smC=new Float32Array(SMN*4),smU={nz:{value:smNz},sd:{value:new THREE.Vector3(0,1,0)},sc:{value:new THREE.Color()},ac:{value:new THREE.Color()}};
+smG.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));smG.setIndex([0,1,2,0,2,3]);
+for(const[n,a]of[['iA',smA],['iB',smB],['iC',smC]])smG.setAttribute(n,new THREE.InstancedBufferAttribute(a,4).setUsage(THREE.DynamicDrawUsage));smG.instanceCount=0;
+const smM=new THREE.ShaderMaterial({uniforms:smU,transparent:true,depthWrite:false,vertexShader:`#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute vec4 iA,iB,iC;varying vec2 q,uvn;varying vec4 col;varying float er,wy,nr;varying vec2 rot;
+void main(){q=position.xy;float c=cos(iB.x),s=sin(iB.x);rot=vec2(c,s);uvn=mat2(c,s,-s,c)*q*.30+vec2(iB.z*7.31,iB.z*3.17+iB.w*.05);col=vec4(iC.rgb,iB.y);er=iB.w;
+vec4 mv=viewMatrix*vec4(iA.xyz,1.);nr=-mv.z;mv.xy+=q*iA.w;wy=(inverse(viewMatrix)*mv).y-iC.w;gl_Position=projectionMatrix*mv;
+#include <logdepthbuf_vertex>
+}`,fragmentShader:`#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform sampler2D nz;uniform vec3 sd,sc,ac;varying vec2 q,uvn,rot;varying vec4 col;varying float er,wy,nr;
+void main(){
+#include <logdepthbuf_fragment>
+float r2=dot(q,q);if(r2>1.)discard;float n=texture2D(nz,uvn).r,n2=texture2D(nz,uvn*2.3+.37).r;float m=n*.65+n2*.35;
+float body=1.-sqrt(r2);float a=smoothstep(.10+er*.34,.62+er*.30,body*.85+(m-.42)*1.15);a*=smoothstep(1.,.72,r2)*col.a;
+a*=smoothstep(-.02,.30,wy)*smoothstep(.9,3.6,nr);if(a<.004)discard;
+float e=.012;vec2 g=vec2(texture2D(nz,uvn+vec2(e,0.)).r-n,texture2D(nz,uvn+vec2(0.,e)).r-n);g=mat2(rot.x,-rot.y,rot.y,rot.x)*g;
+vec3 N=normalize(vec3(q*.85-g*5.5,sqrt(max(0.,1.-r2))*.8+.25));vec3 L=normalize(vec3(1e-5)+(viewMatrix*vec4(sd,0.)).xyz);
+float li=.34+.66*smoothstep(-.55,.95,dot(N,L));li+=pow(max(0.,-L.z),4.)*(1.-a)*.35;
+gl_FragColor=vec4(col.rgb*(sc*li+ac*(.62+.38*N.y)),a);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`}),smMesh=new THREE.Mesh(smG,smM);smMesh.frustumCulled=false;smMesh.renderOrder=6;scene.add(smMesh);
+const smCol=new THREE.Color();
+// a puff: position, velocity, start radius, life, colour, density, how fast it opens up
+function puff(p,v,s,life,col,a,g,gy){const o=smFree.length?smFree.pop():smL.shift();if(!o)return;smCol.set(col);o.x=p.x;o.y=p.y;o.z=p.z;o.vx=v.x;o.vy=v.y;o.vz=v.z;o.life=o.max=life;o.s=s;o.g=g;o.a=a;o.r=R()*6.28;o.w=(R()-.5)*1.1;o.sd=R();o.cr=smCol.r;o.cg=smCol.g;o.cb=smCol.b;o.gy=gy===undefined?p.y-.15:gy;smL.push(o);}
+function smoke(p,vel,size=.6,life=1.6,col=0xdddddd){puff(p,vel,size*.45,life,col,.26,size*1.1);}
+function smokeTick(dt){const cp=camera.position;let n=0;const wx=.5,wz=.25,dg=Math.exp(-dt*2.6);
+  for(let i=smL.length-1;i>=0;i--){const o=smL[i];o.life-=dt;if(o.life<=0){smL.splice(i,1);smFree.push(o);continue;}
+    o.vx=wx+(o.vx-wx)*dg;o.vz=wz+(o.vz-wz)*dg;o.vy=.32+(o.vy-.32)*dg;const t=perfT*1.3+o.sd*40;o.x+=(o.vx+Math.sin(t)*.22)*dt;o.y+=o.vy*dt;o.z+=(o.vz+Math.cos(t*.83)*.22)*dt;o.r+=o.w*dt*(.3+o.life/o.max);o.d=(o.x-cp.x)**2+(o.y-cp.y)**2+(o.z-cp.z)**2;}
+  smL.sort((a,b)=>b.d-a.d);for(const o of smL){const k=1-o.life/o.max,i=n*4,s=o.s+o.g*Math.sqrt(k*o.max);smA[i]=o.x;smA[i+1]=o.y+s*.45;smA[i+2]=o.z;smA[i+3]=s;smB[i]=o.r;smB[i+1]=o.a*Math.min(1,k*14)*Math.pow(1-k,1.35);smB[i+2]=o.sd;smB[i+3]=k;smC[i]=o.cr;smC[i+1]=o.cg;smC[i+2]=o.cb;smC[i+3]=o.gy;n++;}
+  smG.instanceCount=n;smMesh.visible=n>0;if(!n)return;for(const a of['iA','iB','iC']){const q=smG.attributes[a];q.clearUpdateRanges&&q.clearUpdateRanges();q.addUpdateRange&&q.addUpdateRange(0,n*4);q.needsUpdate=true;}
+  smU.sd.value.copy(sunDir);smU.sc.value.copy(sun.color).multiplyScalar(sun.intensity*.30);smU.ac.value.copy(hemi.color).multiplyScalar(hemi.intensity*.32).lerp(smCol.copy(skyU.hor.value),.18);}
+// exhaust flames: thin additive cones, not puffs
+const flG=new THREE.CylinderGeometry(.048,.004,1,14,6,true);flG.rotateX(-Math.PI/2);flG.translate(0,0,.5);
+function flameFor(K){if(K.fl)return K.fl;const u={t:{value:0},c1:{value:new THREE.Color()},c2:{value:new THREE.Color()},k:{value:0}},m=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,vertexShader:`#include <common>
+#include <logdepthbuf_pars_vertex>
+uniform float t;varying float z;varying vec3 N,V;void main(){z=position.z;vec3 p=position;p.xy*=1.+.22*sin(z*19.-t*62.)*z+.12*sin(z*43.-t*97.);p.x+=sin(t*51.+z*6.)*.012*z;N=normalMatrix*normal;vec4 mv=modelViewMatrix*vec4(p,1.);V=-mv.xyz;gl_Position=projectionMatrix*mv;
+#include <logdepthbuf_vertex>
+}`,fragmentShader:`#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform vec3 c1,c2;uniform float k;varying float z;varying vec3 N,V;void main(){
+#include <logdepthbuf_fragment>
+float f=min(1.,abs(dot(N,V))/max(1e-5,length(N)*length(V)));float a=pow(max(f,0.),1.6)*pow(clamp(1.-z,0.,1.),1.25)*smoothstep(0.,.05,z);vec3 c=mix(c1,c2,smoothstep(.0,.6,z));gl_FragColor=vec4(c*a*k,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`});
+  K.fl={u,m:[-.16,.16].map(x=>{const q=new THREE.Mesh(flG,m);q.position.set(x,.30,.20);q.visible=false;q.castShadow=false;K.b.add(q);return q;}),v:0};return K.fl;}
+function flames(K,b,dt){if(!b&&!K.fl)return;const F=flameFor(K);F.v+=((b>2?1:b>1?.72:b?.5:0)-F.v)*Math.min(1,dt*(b?16:9));const on=F.v>.04;if(b){F.u.c1.value.set(b>1?0x9fd4ff:0xffd9a0);F.u.c2.value.set(b>1?0x2a62ff:0xff5a14);}F.u.t.value=perfT;F.u.k.value=2.6*Math.min(1,F.v*1.6);for(const q of F.m){q.visible=on;q.scale.set(.8+F.v*.4,.8+F.v*.4,F.v*(.72+R()*.22));q.castShadow=false;}}
+
 // black lines on the road, shared by everyone's kart
 const SKN=1600,skP=new Float32Array(SKN*12),skA=new Float32Array(SKN*4),skG=new THREE.BufferGeometry();let skI=0;
 {const ix=[];for(let i=0;i<SKN;i++){const k=i*4;ix.push(k,k+1,k+2,k,k+2,k+3);}skG.setAttribute('position',new THREE.BufferAttribute(skP,3).setUsage(THREE.DynamicDrawUsage));skG.setAttribute('al',new THREE.BufferAttribute(skA,1).setUsage(THREE.DynamicDrawUsage));skG.setIndex(ix);
- const m=new THREE.MeshBasicMaterial({color:0x08080a,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float al;varying float vAl;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAl=al;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vAl;').replace('#include <map_fragment>','diffuseColor.a*=vAl;');};
+ const m=new THREE.MeshBasicMaterial({color:0x08080a,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float al;varying float vAl,vU;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAl=al;int vi=gl_VertexID%4;vU=(vi==0||vi==3)?0.:1.;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vAl,vU;').replace('#include <map_fragment>','diffuseColor.a*=vAl*smoothstep(0.,.22,vU)*smoothstep(1.,.78,vU)*(.80+.20*sin(vU*47.));');};
  const q=new THREE.Mesh(skG,m);q.frustumCulled=false;q.renderOrder=1;q.receiveShadow=false;scene.add(q);}
 const _k1=new THREE.Vector3(),_k2=new THREE.Vector3();
 function skidAt(K,i,x,on,al){const w=.13;_k1.set(x-w,.018,-.10);_k2.set(x+w,.018,-.10);K.g.localToWorld(_k1);K.g.localToWorld(_k2);const p=(K.sk||(K.sk=[null,null]))[i];
-  if(on&&p){const d=Math.hypot(_k1.x-p[0],_k1.z-p[2]);if(d<.22)return;if(d<14){const k=skI++%SKN;skP.set([p[0],p[1],p[2],p[3],p[4],p[5],_k2.x,_k2.y,_k2.z,_k1.x,_k1.y,_k1.z],k*12);skA.set([p[6],p[6],al,al],k*4);skG.attributes.position.needsUpdate=skG.attributes.al.needsUpdate=true;}}
+  if(on&&p){const d=Math.hypot(_k1.x-p[0],_k1.z-p[2]);if(d<.22)return;if(d<4){const k=skI++%SKN;skP.set([p[0],p[1],p[2],p[3],p[4],p[5],_k2.x,_k2.y,_k2.z,_k1.x,_k1.y,_k1.z],k*12);skA.set([p[6],p[6],al,al],k*4);skG.attributes.position.needsUpdate=skG.attributes.al.needsUpdate=true;}}
   K.sk[i]=on?[_k1.x,_k1.y,_k1.z,_k2.x,_k2.y,_k2.z,al]:null;}
 // everything you see for one kart: tyre smoke, marks, flames. a = how hard the rear tyres are lit, 0..1
-function kartFx(k,a,bst,v,h,dt,near){const K=k.kart;if(!K)return;K.sp=a;if(!near)return;for(let i=0;i<2;i++)skidAt(K,i,i?.535:-.535,a>.22,clamp(a,0,1)*.62);
-  if(a>.12){K.sm=(K.sm||0)+dt*(26+70*a);while(K.sm>1){K.sm--;const s=R()<.5?-1:1;tv2.set(s*(.50+R()*.12),.07,.02+R()*.12);K.g.localToWorld(tv2);const u=v*(.05+R()*.12);smoke(tv2,V(Math.sin(h)*u+(R()-.5)*1.5,.55+R()*.9,-Math.cos(h)*u+(R()-.5)*1.5),.55+a*(.5+R()*.55),1.2+R()*1.3*a,0xe4e4e6);}}
-  if(bst>0)for(const s of[-.16,.16]){tv2.set(s,.30,.24+R()*.12);K.g.localToWorld(tv2);smoke(tv2,V(Math.sin(h)*v*.8,.2,-Math.cos(h)*v*.8),.16+R()*.10,.10,bst>1?0x58c8ff:0xff9020);}}
-function smoke(p,vel,size=0.6,life=1.6,col=0xdddddd){const o=smokePool[smokeI++%smokePool.length];o.sp.material.color.set(col);o.sp.position.copy(p);o.v.copy(vel);o.life=o.max=life;o.size=size;o.sp.visible=true;}
+function kartFx(k,a,bst,v,h,dt,near){const K=k.kart;if(!K)return;K.sp=a;if(!near)return;for(let i=0;i<2;i++)skidAt(K,i,i?.535:-.535,a>.22,clamp(a,0,1)*.55);
+  // rubber smoke: born small and dense at the tyre, laid along the path since the last frame, then opens up and thins
+  for(let i=0;i<2;i++){_k1.set(i?.535:-.535,.05,.06);K.g.localToWorld(_k1);const q=(K.wp||(K.wp=[null,null]))[i],ok=q&&q.distanceToSquared(_k1)<400;
+    if(a>.12){K.sm=(K.sm||0)+dt*(16+34*a);const sx=Math.sin(h),sz=-Math.cos(h);while(K.sm>1){K.sm--;if(ok)tv2.lerpVectors(q,_k1,R());else tv2.copy(_k1);tv2.x+=(R()-.5)*.16;tv2.z+=(R()-.5)*.16;const u=v*(.10+R()*.14)-1.2*a;_k2.set(sx*u+(R()-.5)*1.1,.15+R()*.7,sz*u+(R()-.5)*1.1);puff(tv2,_k2,.10+R()*.08,1.3+a*(.7+R()*1.5),R()<.5?0xd3d8e2:0xc2c7d1,(.20+.20*a)*(.7+R()*.5),.34+a*(.26+R()*.26),_k1.y-.06);}}
+    if(q)q.copy(_k1);else K.wp[i]=_k1.clone();}
+  flames(K,bst,dt);}
 const NSP=300,spGeo=new THREE.BufferGeometry(),spPos=new Float32Array(NSP*3),spCol=new Float32Array(NSP*3),spV=new Float32Array(NSP*3),spL=new Float32Array(NSP);
 spGeo.setAttribute('position',new THREE.BufferAttribute(spPos,3));spGeo.setAttribute('color',new THREE.BufferAttribute(spCol,3));
 const sparks=new THREE.Points(spGeo,new THREE.PointsMaterial({size:0.05,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));sparks.frustumCulled=false;scene.add(sparks);
@@ -1502,7 +1566,7 @@ let spI=0;
 function spark(p,vel){const i=spI++%NSP;spPos.set([p.x,p.y,p.z],i*3);spV.set([vel.x,vel.y,vel.z],i*3);spL[i]=0.25+R()*0.25;}
 function updFX(dt){
   {const t=performance.now()/1000;for(let k=0;k<flags.length;k++){const p=flags[k].geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+0.35;p.setZ(i,Math.sin(t*7+x*9+k)*0.06*x);}p.needsUpdate=true;}}
-  for(const o of smokePool){if(!o.sp.visible)continue;o.life-=dt;if(o.life<=0){o.sp.visible=false;continue;}const k=o.life/o.max;o.sp.position.addScaledVector(o.v,dt);o.v.multiplyScalar(1-dt*1.2);o.v.y+=dt*0.6;const s=o.size*(1+(1-k)*4);o.sp.scale.set(s,s,s);o.sp.material.opacity=k*0.45;}
+  smokeTick(dt);
   for(let i=0;i<NSP;i++){if(spL[i]<=0){spCol[i*3]=spCol[i*3+1]=spCol[i*3+2]=0;continue;}spL[i]-=dt;spV[i*3+1]-=9.8*dt;for(let j=0;j<3;j++)spPos[i*3+j]+=spV[i*3+j]*dt;const k=Math.max(0,spL[i]*3);spCol[i*3]=k;spCol[i*3+1]=k*0.6;spCol[i*3+2]=k*0.2;}
   spGeo.attributes.position.needsUpdate=true;spGeo.attributes.color.needsUpdate=true;
 }
@@ -1517,7 +1581,7 @@ function gndY(s,x){const a=Math.abs(x),z=zone[segOf(((s%L)+L)%L)];if(a<=HALF)ret
 function plant(k,phi,pt,s,x,dt){const c=Math.max(.35,Math.cos(phi)),e=k.gR===undefined?1:1-Math.exp(-dt*28),r=gndY(s,x),f=gndY(s+WB,x);k.gR=k.gR===undefined?r:k.gR+(r-k.gR)*e;k.gF=k.gF===undefined?f:k.gF+(f-k.gF)*e;
   k.lean.position.y=k.gR+TYR(phi)-RW*Math.cos(phi);k.steer.position.y=((TYF(phi)+k.gF-k.lean.position.y)/c-WB*Math.sin(pt))/Math.cos(pt);}
 const hcam={y:0,p:0,pv:0,r:0,rv:0};
-function updVisual(dt){if(KT.on!==!!bike.kt)setKart(bike,KT.on);if(!KT.on)return updVis0(dt);const p=B.phi,q=B.thw,r=B.ths;B.phi=B.thw=B.ths=0;updVis0(dt*KT.K);B.phi=p;B.thw=q;B.ths=r;kartVis(bike,B.crashed>0?0:p,B.v,B.ax,dt*KT.K,B.pf>.05||B.pr>.05&&!(B.thr>.22),B.kb||kapAt(B.s),0,B.dr||0,B.bo||0,B.don||0);if(started&&!paused&&!(ROOMS&&BR.on)&&!(RETRO&&RM.m)){const a=B.crashed>0?0:Math.max(B.bo||0,Math.min(1,Math.abs(B.dr||0)*1.7),Math.abs(p)>.95&&B.v>14?.2:0);kartFx(bike,a,B.boost>0?(B.bl||1):0,B.v*KT.K,frameAt(B.s).h+B.psi,dt,true);if(B.ds&&B.drT>.45){if((B.drM=(B.drM||0)-dt)<=0){B.drM=.12;msg('DRIFT  '+(B.drT/KT.K).toFixed(1)+' s  ·  '+Math.round(Math.abs(B.dr)*57.3)+'°'+(B.drT>4?'  ·  SUPER BOOST READY':B.drT>1.8?'  ·  BOOST READY':''),.3,B.drT>4?'#5fd0ff':B.drT>1.8?'#ffb02e':'#ffffff');}}}}
+function updVisual(dt){if(KT.on!==!!bike.kt)setKart(bike,KT.on);if(!KT.on)return updVis0(dt);const p=B.phi,q=B.thw,r=B.ths;B.phi=B.thw=B.ths=0;updVis0(dt*KT.K);B.phi=p;B.thw=q;B.ths=r;kartVis(bike,B.crashed>0?0:p,B.v,B.ax,dt*KT.K,B.pf>.05||B.pr>.05&&!(B.thr>.22),B.kb||kapAt(B.s),0,B.dr||0,B.bo||0,B.don||0);if(started&&!paused&&!(ROOMS&&BR.on)&&!(RETRO&&RM.m)){const a=B.crashed>0?0:Math.max(B.bo||0,Math.min(1,Math.abs(B.dr||0)*1.7),Math.abs(p)>.95&&B.v>14?.2:0);kartFx(bike,a,KT.nt>0?3:B.boost>0?(B.bl||1):0,B.v*KT.K,frameAt(B.s).h+B.psi,dt,true);if(B.ds&&B.drT>.45){if((B.drM=(B.drM||0)-dt)<=0){B.drM=.12;msg('DRIFT  '+(B.drT/KT.K).toFixed(1)+' s  ·  '+Math.round(Math.abs(B.dr)*57.3)+'°'+(B.drT>4?'  ·  SUPER BOOST READY':B.drT>1.8?'  ·  BOOST READY':''),.3,B.drT>4?'#5fd0ff':B.drT>1.8?'#ffb02e':'#ffffff');}}}}
 function updVis0(dt){
   const b=B,f=frameAt(b.s),yaw=f.h+b.psi;
   const rx=Math.cos(f.h),rz=Math.sin(f.h);
@@ -1548,7 +1612,7 @@ function updVis0(dt){
   }
   // fx
   if(b.crashed<=0&&started&&!paused){
-    if(((b.spin||b.rearSlide>0.05)&&b.v>2)||(b.flock&&b.v>5)){bike.rearContact.getWorldPosition(tv2);smoke(tv2,fwd.clone().multiplyScalar(b.v*0.3).add(V((R()-0.5)*1.5,0.6,(R()-0.5)*1.5)),0.5,1.8);}
+    if(!KT.on&&((b.spin||b.rearSlide>0.05)&&b.v>2)||(b.flock&&b.v>5)){bike.rearContact.getWorldPosition(tv2);smoke(tv2,fwd.clone().multiplyScalar(b.v*0.3).add(V((R()-0.5)*1.5,0.6,(R()-0.5)*1.5)),0.5,1.8);}
     if(Math.abs(b.phi)>0.95&&b.v>12){const ks=b.phi>0?bike.P.knR:bike.P.knL;tv2.copy(ks);tv2.x+=Math.sign(b.phi)*0.06;bike.rider.localToWorld(tv2);tv2.y=Math.max(tv2.y,pos.y+0.03);for(let k=0;k<3;k++)spark(tv2,fwd.clone().multiplyScalar(b.v*0.7).add(V((R()-0.5)*2,0.5+R()*2,(R()-0.5)*2)));}
     if(b.surface===2&&b.v>4&&R()<0.6){bike.rearContact.getWorldPosition(tv2);smoke(tv2,V((R()-0.5)*2,1,(R()-0.5)*2),0.7,1.2,W_.wet>0.3?0x6b5a44:0xc8b48a);}
     if(W_.wet>0.15&&b.v>8&&R()<W_.wet*0.9){bike.rearContact.getWorldPosition(tv2);tv2.addScaledVector(fwd,0.2);smoke(tv2,fwd.clone().multiplyScalar(b.v*0.25).add(V((R()-0.5)*2.5,0.8+R(),(R()-0.5)*2.5)),0.45+b.v*0.008,0.9,0xe6ecf2);}
@@ -1556,10 +1620,10 @@ function updVis0(dt){
   updFX(dt);
   // camera
   const onboard=cam===1,helmc=cam===2&&started&&!flyer;bike.rider.visible=!onboard&&!flyer&&!modelHideRider;bike.helm.visible=!helmc;grade.uniforms.onb.value=started&&!flyer?cam:0;grade.uniforms.rn.value=cam?clamp(W_.rain*1.1,0,1):0;
-  if(onboard){bike.root.updateWorldMatrix(true,true);bike.camMount.getWorldPosition(camera.position);camera.quaternion.setFromEuler(new THREE.Euler(Math.atan(slopeAt(b.s))-0.2-b.thw*0.7+b.ths*0.7,-yaw,-b.phi*0.72,'YXZ'));camera.fov=74+Math.min(10,b.v*0.1);camera.near=0.05;}
+  if(onboard){bike.root.updateWorldMatrix(true,true);bike.camMount.getWorldPosition(camera.position);camera.quaternion.setFromEuler(new THREE.Euler(Math.atan(slopeAt(b.s))-0.2-b.thw*0.7+b.ths*0.7,-yaw,-b.phi*0.72,'YXZ'));camera.fov=74+Math.min(10,b.v*0.1)+(KX()-1)*12;camera.near=0.05;}
   else if(helmc){bike.root.updateWorldMatrix(true,true);bike.helm.getWorldPosition(camera.position);tv2.set(0,.055,-.03).applyQuaternion(bike.root.quaternion);camera.position.add(tv2);
     const lk=clamp(kapAt(b.s+b.v*0.75)*11,-.42,.42)*(b.v>5?1:0),q=Math.min(dt,.04);hcam.y+=(lk-hcam.y)*(1-Math.exp(-dt*3.2));hcam.pv+=(120*(clamp(-b.ax*.006,-.05,.09)-hcam.p)-13*hcam.pv)*q;hcam.p+=hcam.pv*q;hcam.rv+=(90*(-b.phi*.50-hcam.r)-15*hcam.rv)*q;hcam.r+=hcam.rv*q;
-    const vb=Math.min(1,b.v/80)*.0016,tt=perfT;camera.quaternion.setFromEuler(new THREE.Euler(Math.atan(slopeAt(b.s))-.36-hcam.p-b.thw*.7+b.ths*.7+vb*(Math.sin(tt*61)+Math.sin(tt*37.3))+bumpF*.0022,-yaw-hcam.y+vb*.7*Math.sin(tt*43.1),hcam.r+vb*Math.sin(tt*29.7),'YXZ'));camera.fov=90+Math.min(7,b.v*0.08);camera.near=0.07;}
+    const vb=Math.min(1,b.v/80)*.0016,tt=perfT;camera.quaternion.setFromEuler(new THREE.Euler(Math.atan(slopeAt(b.s))-.36-hcam.p-b.thw*.7+b.ths*.7+vb*(Math.sin(tt*61)+Math.sin(tt*37.3))+bumpF*.0022,-yaw-hcam.y+vb*.7*Math.sin(tt*43.1),hcam.r+vb*Math.sin(tt*29.7),'YXZ'));camera.fov=90+Math.min(7,b.v*0.08)+(KX()-1)*10;camera.near=0.07;}
   else if(!started){const a=perfT*0.10+2.45,nar=innerWidth<900?1:0;camInit=false;tv2.set(pos.x,pos.y+0.62,pos.z).addScaledVector(fwd,0.72);camera.position.set(tv2.x+Math.sin(a)*3.7,tv2.y+0.42+0.22*Math.sin(perfT*0.17),tv2.z+Math.cos(a)*3.7);camera.lookAt(tv2);if(!nar)camera.rotateY(0.30);camera.fov=40;camera.near=0.1;}
   else{
     // TV-style chase cam: yaw eased separately, tight position follow, gentle roll with the bike
@@ -1573,7 +1637,7 @@ function updVis0(dt){
     const gy=heightAtCached(camera.position.x,camera.position.z).y+0.6;camGy+=(gy-camGy)*(1-Math.exp(-dt*6));if(camera.position.y<camGy)camera.position.y=camGy;
     camLook.copy(want).addScaledVector(cf,dist+3.5);camLook.y=pos.y+1.02;camera.lookAt(camLook);
     {const q=Math.min(dt,.04),w=7.5;camRV+=(w*w*(-b.phi*0.20-camRoll)-2*w*camRV)*q;camRoll+=camRV*q;}camera.rotateZ(camRoll);
-    const tf=55+Math.min(9,b.v*0.10);camera.fov+=(tf-camera.fov)*(1-Math.exp(-dt*3));camera.near=0.1;
+    const tf=55+Math.min(9,b.v*0.10)+(KX()-1)*20;camera.fov+=(tf-camera.fov)*(1-Math.exp(-dt*3));camera.near=0.1;
   }
   shakeT+=dt;const sn=(a)=>Math.sin(shakeT*a)*0.6+Math.sin(shakeT*a*2.31+1.7)*0.4;
   if(shiftKick>0){shiftKick=Math.max(0,shiftKick-dt);const e=shiftKick/0.18,k=shiftKickA*e*e;
@@ -1688,7 +1752,8 @@ function hud(){
   ctx.strokeStyle=rpm>16600?'#ff3b3b':rpm>14500?'#ffc53d':'#f2f5f8';ctx.beginPath();ctx.arc(cx,cy,r0,a0,ra(rpm));ctx.stroke();
   for(let k=0;k<=18;k+=2){const a=ra(k*1000);ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2*u;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*(r0-9*u),cy+Math.sin(a)*(r0-9*u));ctx.lineTo(cx+Math.cos(a)*(r0-17*u),cy+Math.sin(a)*(r0-17*u));ctx.stroke();T(k,cx+Math.cos(a)*(r0-28*u),cy+Math.sin(a)*(r0-28*u)+4*u,11,'#aab4c0','center',500);}
   const flash=rpm>16600&&b.gear>0&&b.gear<6&&Math.floor(perfT*14)%2;T(b.gear||'N',cx-4*u,cy+20*u,78,flash?'#ff3b3b':b.gear?'#fff':'#3ddc84','center');
-  if(autoG)T('AUTO',cx-4*u,cy-48*u,12,'#3ddc84','center',700);T(Math.round(kmh),cx+34*u,cy+84*u,50,'#fff','right');T('km/h',cx+40*u,cy+84*u,14,'#aab4c0','left',500);
+  if(KT.on){const w=170*u,x=cx-w/2-6*u,y=cy-138*u,on=KT.nt>0,f=on?KT.nt/KT.ND:KT.ch,rdy=!on&&KT.ch>=1;rr(x-8*u,y-20*u,w+16*u,36*u,8*u,'rgba(6,8,12,.72)');T(on?'NITRO':rdy?'NITRO  ·  SPACE':'NITRO',x,y-5*u,12,rdy||on?'#5fd0ff':'#aab4c0','left',700);rr(x,y+1*u,w,8*u,4*u,'rgba(255,255,255,.16)');if(f>.03)rr(x,y+1*u,w*f,8*u,4*u,on?'#ffffff':rdy?'#5fd0ff':'#3b7fa8');}
+  if(autoG||KT.on)T('AUTO',cx-4*u,cy-48*u,12,'#3ddc84','center',700);T(Math.round(kmh),cx+34*u,cy+84*u,50,'#fff','right');T('km/h',cx+40*u,cy+84*u,14,'#aab4c0','left',500);
   // throttle / brake arcs
   const arc=(r,v,c,s,e)=>{ctx.lineWidth=6*u;ctx.strokeStyle='rgba(255,255,255,.10)';ctx.beginPath();ctx.arc(cx,cy,r,s,e);ctx.stroke();if(v>0.01){ctx.strokeStyle=c;ctx.beginPath();ctx.arc(cx,cy,r,s,s+(e-s)*v);ctx.stroke();}};arc(r0+15*u,b.thr,'#3ddc84',a0,a0+1.9);arc(r0+15*u,Math.max(b.pf,b.pr*0.6),'#ff3b3b',a1,a1-1.9>a0+1.95?a1-1.9:a0+1.95);
   // --- lean gauge, bottom centre ---
@@ -1737,7 +1802,7 @@ const safeName=s=>String(s||'').replace(/[^\p{L}\p{N} _.\-]/gu,'').slice(0,16)||
 const safeCol=c=>/^#[0-9a-f]{6}$/i.test(String(c))?c:'#cccccc';
 const mkCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c;};
 function mpProgress(){return MP.racing?(MP.cross-1)*L+B.s:B.s;}
-function mpState(){const b=B,st={n:MP.name,c:MP.color,trk:trackKey,s:+b.s.toFixed(2),x:+b.x.toFixed(2),p:+b.phi.toFixed(3),v:ROOMS&&BR.on?0:+(b.v*KX()).toFixed(1),kt:KT.on?1:0,dr:KT.on?+((B.dr||0)+(B.don||0)).toFixed(2):0,bo:KT.on?+Math.max(B.bo||0,Math.min(1,Math.abs(B.dr||0)*1.7)).toFixed(2):0,bt:KT.on&&B.boost>0?B.bl||1:0,w:+b.thw.toFixed(2),cr:b.crashed>0?1:0,
+function mpState(){const b=B,st={n:MP.name,c:MP.color,trk:trackKey,s:+b.s.toFixed(2),x:+b.x.toFixed(2),p:+b.phi.toFixed(3),v:ROOMS&&BR.on?0:+(b.v*KX()).toFixed(1),kt:KT.on?1:0,dr:KT.on?+((B.dr||0)+(B.don||0)).toFixed(2):0,bo:KT.on?+Math.max(B.bo||0,Math.min(1,Math.abs(B.dr||0)*1.7)).toFixed(2):0,bt:KT.on?KT.nt>0?3:B.boost>0?B.bl||1:0:0,w:+b.thw.toFixed(2),cr:b.crashed>0?1:0,
   lap:MP.cross,pr:+mpProgress().toFixed(1),fin:MP.finT,rid:MP.race?MP.race.id:null,slot:MP.slot};
   if(MP.host&&MP.race)st.race={id:MP.race.id,laps:MP.race.laps,trk:MP.race.trk,wx:MP.race.wx,left:Math.round(MP.startAt-performance.now()),wait:MP.wait?1:0};
   if(MP.host)st.host=1;return st;}
@@ -1943,17 +2008,18 @@ addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(c==='KeyT'){setGear(!autoG);msg(autoG?'AUTOMATIC GEARS':'MANUAL GEARS: Space up, Ctrl down',1.8);window.__paintGear&&window.__paintGear();}
   if(ROOMS&&BR.on){if(c==='KeyC'){cam=(cam+1)%3;}else if(c==='KeyR')brReset();else if(c==='KeyM'){muted=!muted;applyVol();}else if(c==='Equal'||c==='NumpadAdd')setVol(gvol+.1);else if(c==='Minus'||c==='NumpadSubtract')setVol(gvol-.1);return;}
-  if(autoG){if(['Space','ControlLeft','ControlRight','ShiftLeft','ShiftRight'].includes(c))msg('Gears are automatic. Press T for manual.',1.4);}
+  if(KT.on){if(c==='Space')nitro();}
+  else if(autoG){if(['Space','ControlLeft','ControlRight','ShiftLeft','ShiftRight'].includes(c))msg('Gears are automatic. Press T for manual.',1.4);}
   else if(c==='Space')shiftUp();
   else if(c==='ControlLeft'||c==='ControlRight'||c==='ShiftLeft'||c==='ShiftRight')shiftDown();
   if(c==='KeyE'){if(RETRO&&RM.m)retroKick();else starter();}
   if(c==='KeyQ'){tc=(tc+1)%4;msg('TRACTION CONTROL '+(tc||'OFF'),1.2);}
   if(c==='KeyX'){aw=!aw;try{localStorage.setItem('apexgp_aw',aw?'1':'0');}catch(err){}msg(aw?'ANTI-WHEELIE ON':'WHEELIES ON — open the throttle hard in 1st/2nd',1.6);window.__paintWh&&window.__paintWh();}
   if(c==='KeyG'){diff=1-diff;try{localStorage.setItem('apexgp_diff',diff);}catch(e){}msg(diff?'PRO — full simulation':'ROOKIE — riding aids on',2);window.__paintDiff&&window.__paintDiff();}
-  if(c==='KeyV'&&!KT.on&&engType===ENGINES.length-1&&NG&&NG.k_b){toggleKart(true);msg('KART: 2x speed',2.2);}else if(c==='KeyV'){const wk=KT.on;if(wk)toggleKart(false);setEngine(wk?0:(engType+1)%ENGINES.length);try{localStorage.setItem('apexgp_bike',engType);}catch(e){}msg(ENGINES[engType].name,2.2);window.__fillBikes&&window.__fillBikes();}
+  if(c==='KeyV'&&!KT.on&&engType===ENGINES.length-1&&NG&&NG.k_b){toggleKart(true);msg('KART  ·  SPACE = NITRO',2.2);}else if(c==='KeyV'){const wk=KT.on;if(wk)toggleKart(false);setEngine(wk?0:(engType+1)%ENGINES.length);try{localStorage.setItem('apexgp_bike',engType);}catch(e){}msg(ENGINES[engType].name,2.2);window.__fillBikes&&window.__fillBikes();}
   if(c==='KeyZ'){antiStall=!antiStall;msg('ANTI-STALL '+(antiStall?'ON — clutch is automatic at low speed':'OFF — full manual clutch'),2);}
   if(c==='KeyC'){cam=(cam+1)%3;camInit=false;try{localStorage.setItem('apexgp_cam',cam);}catch(err){}msg(['CHASE CAM','ONBOARD','HELMET CAM'][cam],1.2);}
-  if(c==='KeyK'){toggleKart(!KT.on);msg(KT.on?'KART: 2x speed':ENGINES[engType].name,2);}
+  if(c==='KeyK'){toggleKart(!KT.on);msg(KT.on?'KART  ·  SPACE = NITRO':ENGINES[engType].name,2);}
   if(c==='KeyH')guide=!guide;
   if(c==='KeyM'){muted=!muted;applyVol();msg(muted?'SOUND OFF':'SOUND ON',1);}
   if(c==='Equal'||c==='NumpadAdd')setVol(gvol+.1,1);if(c==='Minus'||c==='NumpadSubtract')setVol(gvol-.1,1);
@@ -2096,7 +2162,7 @@ function drawTop(z,rd){const S=RM.zs=(RM.zs||3)+((4.4-1.9*clamp(B.v/75,0,1))-(RM
   for(const r of rd){if(r.d<-40||r.d>100)continue;const q=frameAt(r.s),p=W2(0,q.x+Math.cos(q.h)*r.x,q.z+Math.sin(q.h)*r.x),im=spr('top'+(r.cr?0:clamp(Math.round(r.p/.45),-2,2)),r.c),k=clamp(S/3.1,.62,1.25);pg.save();pg.translate(Math.round(p[0]),Math.round(p[1]));pg.rotate(r.cr?perfT*9:q.h-h);pg.fillStyle='rgba(8,12,24,.4)';pg.fillRect(-3,-12*k,9,30*k);pg.drawImage(im,-15*k,-20*k,30*k,40*k);pg.restore();if(!r.me&&r.n)pt(r.n.slice(0,8),p[0],p[1]-26*k,'#fff',1,1);}}
 function pxHud(z,rd){const b=B,rc=MP.racing&&MP.race,rows=rc?mpStandings():null;pt('SCORE '+String(RM.score|0).padStart(6,'0'),6,6,'#fff',2);pt('HI '+String(RM.best|0).padStart(6,'0'),6,20,'#ffd23f',1);coin2(11,34,.8);pt('X'+RM.coins,18,31,'#ffd23f',1);pt(RNAME[z.m],PW/2,6,'#7ef0ff',1,1);
   if(rows){const i=rows.findIndex(q=>q.me);pt('P'+(i+1)+'/'+rows.length,PW-6,6,'#fff',2,2);}else pt('LAP '+Math.max(1,lap.n),PW-6,6,'#fff',2,2);pt(fmt(lap.active?lap.t:0),PW-6,20,'#ffd23f',1,2);
-  const kh=Math.round(b.v*3.6*KX());pt(kh,PW-26,PVH-20,'#fff',3,2);pt('KM/H',PW-6,PVH-10,'#7ef0ff',1,2);pt('GEAR '+(b.gear||'N')+(autoG?' AUTO':''),PW-6,PVH-30,'#ffd23f',1,2);const n=14,r=clamp(b.we*9.5493/18500,0,1)*n;for(let i=0;i<n;i++){pg.fillStyle=i<r?(i>11?'#ff2a3a':i>8?'#ffd23f':'#3ddc84'):'#23263a';pg.fillRect(PW-6-(n-i)*5,PVH-38,4,4);}
+  const kh=Math.round(b.v*3.6*KX());pt(kh,PW-26,PVH-20,'#fff',3,2);pt('KM/H',PW-6,PVH-10,'#7ef0ff',1,2);pt(KT.on?(KT.nt>0?'NITRO!':KT.ch>=1?'NITRO: SPACE':'NITRO '+Math.floor(KT.ch*100)+'%'):'GEAR '+(b.gear||'N')+(autoG?' AUTO':''),PW-6,PVH-30,KT.on&&(KT.nt>0||KT.ch>=1)?'#5fd0ff':'#ffd23f',1,2);const n=14,r=clamp(b.we*9.5493/18500,0,1)*n;for(let i=0;i<n;i++){pg.fillStyle=i<r?(i>11?'#ff2a3a':i>8?'#ffd23f':'#3ddc84'):'#23263a';pg.fillRect(PW-6-(n-i)*5,PVH-38,4,4);}
   const d=z.b-(((b.s%L)+L)%L),t=1-d/(z.b-z.a);pg.fillStyle='#23263a';pg.fillRect(PW/2-50,14,100,4);pg.fillStyle='#7ef0ff';pg.fillRect(PW/2-50,14,100*t|0,4);
   if(z.m!=='side'&&AI.length)pt('E KICK',6,PVH-11,'#fff',1);if(RM.sayT>0)pt(RM.say,PW/2,PVH*.3,Math.floor(perfT*10)&1?'#ffd23f':'#fff',2,1);if(B.crashed>0)pt('WIPEOUT!',PW/2,PVH*.42,'#ff2a3a',4,1);}
 let RIN=null;const[tC,tG]=cv2(8,8);
@@ -2291,7 +2357,7 @@ function frame(t){
 }
 function frameBody(t){
   const dt=Math.min(0.05,(t-last)/1000);last=t;perfT+=dt;
-  if(started&&!paused&&ROOMS&&BR.on){msgT-=dt;audTick(dt);}else if(started&&!paused){const kx=KX();acc+=dt*kx;calcDraft();while(acc>=HS){step(HS);acc-=HS;audTick(HS/kx);}msgT-=dt;stepAI(dt);}
+  if(started&&!paused&&ROOMS&&BR.on){msgT-=dt;audTick(dt);}else if(started&&!paused){nitTick(dt);const kx=KX();acc+=dt*kx;calcDraft();while(acc>=HS){step(HS);acc-=HS;audTick(HS/kx);}msgT-=dt;stepAI(dt);}
   if(started&&!paused&&B.lever>.8&&B.thr>.35&&B.v<1.5&&!MP.lock){if((clT+=dt)>.8){msg('CLUTCH IS IN: let go of left click',1,'#ffb02e');}}else clT=0;
   mpHold();mpUpdate(dt);
   applyWeather(started&&!paused?dt:0.016);updVisual(started&&!paused?dt:0.016);drawAI(started&&!paused?dt:0.0001);updTufts();updGuide();autoQ(dt);
@@ -2306,7 +2372,7 @@ function frameBody(t){
     hint.textContent=steerMode==='keys'?'Hold A to lean left, D to lean right. The mouse is only throttle (up/down) and the buttons (clutch / front brake).':'Move the mouse left/right to lean, up/down for throttle. A / D are switched off.';};
   seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;steerMode=b.dataset.v;I.lean=0;I.leanS=0;I.keyLean=0;try{localStorage.setItem('apexgp_steer',steerMode);}catch(err){}paint();});paint();}
 {const sel=document.getElementById('bikeSel'),hint=document.getElementById('bikeHint');
-  const fill=()=>{sel.innerHTML=ENGINES.map((e,i)=>`<option value="${i}">${e.name}</option>`).join('')+(NG&&NG.k_b?'<option value="kart">KART (2x speed)</option>':'');sel.value=KT.on?'kart':String(engType);hint.textContent=KT.on?'Go-kart, over twice as fast with far stronger brakes. Gas + S = burnout, add steering to drift, hold it for a boost. Works in friend races too, and you can swap in the middle of one: press V or K.':ENGINES[engType].hint;};
+  const fill=()=>{sel.innerHTML=ENGINES.map((e,i)=>`<option value="${i}">${e.name}</option>`).join('')+(NG&&NG.k_b?'<option value="kart">KART (nitro)</option>':'');sel.value=KT.on?'kart':String(engType);hint.textContent=KT.on?'Go-kart: same speed as the bikes, more grip, stronger brakes, and a nitro on Space that doubles your speed for a moment and then recharges. Gas + S = burnout, add steering to drift, hold it for a boost. Works in friend races too, and you can swap in the middle of one: press V or K.':ENGINES[engType].hint;};
   fill();sel.addEventListener('change',()=>{if(sel.value==='kart'){toggleKart(true);return;}if(KT.on)toggleKart(false);setEngine(+sel.value);try{localStorage.setItem('apexgp_bike',engType);}catch(e){}fill();});
   window.__fillBikes=fill;}
 {const tabs=[...document.querySelectorAll('#tabs button')],secs=[...document.querySelectorAll('section[data-p]')],common=document.getElementById('common');
