@@ -74,6 +74,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <label for="qSeg">Graphics</label>
 <div class="seg" id="qSeg" role="radiogroup" aria-label="Graphics"><button type="button" data-v="auto" role="radio">Auto</button><button type="button" data-v="high" role="radio">High</button><button type="button" data-v="ultra" role="radio">Ultra</button><button type="button" data-v="low" role="radio">Fast</button></div><p class="hint">Auto lowers the detail by itself if your PC can't keep up. Ultra draws above your screen's resolution and needs a strong graphics card.</p>
 <label for="bikeSel">Bike</label><select id="bikeSel"></select><p class="hint" id="bikeHint"></p>
+<label for="songFile">Kart song</label>
+<div class="rec"><input type="file" id="songFile" accept="audio/*"><button type="button" id="songClear" class="small">Use the built-in beat</button></div>
+<p class="hint" id="songMsg">Plays the first 20 seconds on repeat. Your file stays on this PC and is never uploaded, so friends hear the beat or the file they picked themselves.</p>
 <label for="modelFile">Your own 3D bike (.glb)</label>
 <div class="rec"><input type="file" id="modelFile" accept=".glb,model/gltf-binary"><select id="modelRot" aria-label="Model direction"><option value="0">Facing: auto</option><option value="2">Turn 180°</option><option value="1">Turn 90°</option><option value="3">Turn 270°</option></select></div>
 <div class="rec"><label class="chk"><input type="checkbox" id="modelRider"> My model has its own rider</label><button type="button" id="modelClear" class="small">Remove model</button></div>
@@ -434,9 +437,10 @@ function feed(ctx,v,q,off){for(const e of q){const T=Math.max(ctx.currentTime||0
   else if(e.k==='down')shot(ctx,v.vol,'pop',T+0.10,0.6,0.9+Math.random()*0.15);
   else if(e.k==='lim')shot(ctx,v.vol,'pop',T-0.006,0.9,1.05+Math.random()*0.12);
   else if(e.k==='pop')shot(ctx,v.vol,'pop',T,e.g,0.85+Math.random()*0.3);}}
+let mixIn=null;
 function initAudio(){
   if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});}catch(e){AC=null;return;}
-  const comp=AC.createDynamicsCompressor();comp.threshold.value=-8;comp.ratio.value=2.5;comp.attack.value=0.01;comp.release.value=0.25;outG=AC.createGain();outG.gain.value=muted?0:gvol*gvol;comp.connect(outG);outG.connect(AC.destination);
+  const comp=AC.createDynamicsCompressor();comp.threshold.value=-8;comp.ratio.value=2.5;comp.attack.value=0.01;comp.release.value=0.25;outG=AC.createGain();outG.gain.value=muted?0:gvol*gvol;comp.connect(outG);outG.connect(AC.destination);mixIn=comp;
   const master=AC.createGain();master.gain.value=0.9;master.connect(comp);
   const buf=AC.createBuffer(1,AC.sampleRate*4,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const ride=AC.createGain();ride.gain.value=0;ride.connect(master);
@@ -476,16 +480,17 @@ function updAudio(dt){
   const rpm=b.we*9.5493,idle=rpm<4200&&b.thr<0.05,want=!b.running?0:b.blipT>0?0.8:idle?0.25:Math.min(1,b.thr*1.15);ldS+=(want-ldS)*(1-Math.exp(-dt*45));
   // keep the rev timeline a hair ahead of the audio clock
   {const now=AC.currentTime,want=now+0.024+Math.min(dt,0.05)*1.15-aSim;if(au.off==null||aSim-dt+au.off<now+0.002||Math.abs(want-au.off)>0.07){au.off=want+0.006;au.rs=(au.rs||0)+1;const r=au.me.rate;r.cancelScheduledValues(now);r.setValueAtTime(rateOf(audR(rpm)),now);au.me.cut.cancelScheduledValues(now);au.me.cut.setTargetAtTime(1,now,0.005);}else au.off+=(want-au.off)*0.02;if(AQ.length){feed(AC,au.me,AQ,au.off);AQ=[];}}
-  au.me.u({rpm:audR(rpm),load:ldS,gain:b.running&&startMute<=0&&b.crashed<=0?(cam?0.64:0.58)*(ROOMS&&BR.on?(BR.nitro>0?.16:.055):1):0,tone:ENGINES[engType].tone},t);
+  au.me.u({rpm:audR(rpm),load:ldS,gain:b.running&&startMute<=0&&b.crashed<=0?(cam?0.64:0.58)*(ROOMS&&BR.on?(BR.nitro>0?.16:.055):KT.on&&KS.buf?.16:1):0,tone:ENGINES[engType].tone},t);
   _cr.set(1,0,0).applyQuaternion(camera.quaternion);const list=[];
   for(const o of others()){const dx=o.pos.x-camera.position.x,dy=o.pos.y-camera.position.y,dz=o.pos.z-camera.position.z,d=Math.hypot(dx,dy,dz);if(d<240&&!(ROOMS&&BR.on))list.push({o,d,pan:(dx*_cr.x+dz*_cr.z)/Math.max(d,1)});}
   list.sort((x,y)=>x.d-y.d);const near=list.slice(0,3).map(q=>q.o);
   // a voice stays with its rider until that rider drops out, so sounds never swap mid-note
   for(const v of au.v)if(v.o&&!near.includes(v.o))v.o=null;for(const o of near)if(!au.v.some(v=>v.o===o)){const v=au.v.find(v=>!v.o);if(v){v.o=o;v.r=audRiv(o.rpm||roadRpm(o.v));}}
   for(const v of au.v){const q=v.o&&list.find(x=>x.o===v.o);if(!q){v.u({rpm:v.r||4000,load:0.5,gain:0,lp:0.6},t);continue;}const o=q.o,vr=(q.d-(v.ld&&v.lo===o?v.ld:q.d))/Math.max(dt,0.004);v.ld=q.d;v.lo=o;v.vr=(v.vr||0)*0.92+clamp(vr,-90,90)*0.08;v.r+=(audRiv(o.rpm||roadRpm(o.v))-v.r)*(1-Math.exp(-dt*14));
-    v.u({rpm:v.r*340/(340+v.vr),load:0.8,gain:o.cr?0:0.36*Math.min(1,Math.pow(5.5/Math.max(q.d,4),1.1)),pan:clamp(q.pan*0.8,-0.8,0.8),lp:clamp(1-q.d/170,0.2,1)},t);}
+    v.u({rpm:v.r*340/(340+v.vr),load:0.8,gain:o.cr?0:(o.kt&&KS.buf?.18:1)*0.36*Math.min(1,Math.pow(5.5/Math.max(q.d,4),1.1)),pan:clamp(q.pan*0.8,-0.8,0.8),lp:clamp(1-q.d/170,0.2,1)},t);}
   const S=(p,v,k=0.08)=>p.setTargetAtTime(v,t,k),sp=clamp(b.v/90,0,1.1),scrub=b.crashed>0||b.v<8?0:clamp((Math.max(b.rearUse||0,b.frontUse||0)-0.9)/0.3,0,1),sl=(b.spin||b.flock||b.rearSlide>0.05)&&b.v>3&&b.crashed<=0?0.8:0;
   S(au.ride.gain,off?0:1,0.05);S(au.wind.g,0.34*sp*sp*(1-0.3*(b.draft||0)),0.2);S(au.wind.f,180+620*sp,0.2);S(au.tyre.g,0.16*Math.max(scrub*0.4,sl)*(1-0.6*W_.wet));S(au.tyre.f,700+b.v*5);S(au.rain.g,0.03*W_.rain,0.4);S(au.kerb.g,b.v>4&&b.crashed<=0?(b.surface===1?0.8:b.surface===2?0.6:0):0,0.03);
+  ksTick(dt,off);
 }
 // ================= RACING LINE + SPEED PROFILE =================
 const LINE=(()=>{ // minimum-curvature style line: relax lateral offsets inside the track limits
@@ -500,6 +505,24 @@ function profile(lat,brk){const v=new Float64Array(N),P=188000;for(let i=0;i<N;i
   for(let r=0;r<2;r++)for(let i=0;i<N;i++){const a=v[(i-1+N)%N],f=1-0.6*Math.min(1,(a*a*Math.abs(LINE.k[i])/lat)**2),ac=Math.max(0.2,Math.min(9.2,P/(M*Math.max(a,8)))*f-0.5*RHO*0.38*a*a/M-0.16);v[i]=Math.min(v[i],Math.sqrt(a*a+2*ac*SEG));}return v;}
 const VP=profile(16.6,11.5);
 const lerpA=(A,s)=>{s=((s%L)+L)%L;const f=s/SEG,i=Math.min(N-1,Math.floor(f)),t=f-i;return A[i]+(A[(i+1)%N]-A[i])*t;};
+// ================= KART SONG: every kart is a rolling speaker. Others hear it like an ambulance: faint far away, louder and higher coming in, dropping as it goes past =================
+const KS={buf:null,own:false,len:20,v:[],bus:null,st:0};
+const ksDB=(m,f)=>new Promise((res,rej)=>{const o=indexedDB.open('apexgp_song',1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>rej(o.error);o.onsuccess=()=>{const t=o.result.transaction('s',m),q=f(t.objectStore('s'));t.oncomplete=()=>{o.result.close();res(q&&q.result);};t.onerror=()=>rej(t.error);};});
+async function ksLoad(){if(!AC)return;KS.st=1;for(const v of KS.v)v.kill();KS.v=[];KS.buf=null;let f=null;try{f=await ksDB('readonly',s=>s.get('f'));}catch(e){}
+  if(f)try{const b=await AC.decodeAudioData(await f.d.slice(0));if(b.duration>1){KS.buf=b;KS.own=true;KS.a=0;KS.len=Math.min(20,b.duration);ksMsg('Playing the first '+Math.round(KS.len)+' s of '+f.n);return;}}catch(e){ksMsg('That file could not be read. Try an mp3, wav or m4a.');}
+  try{const r=await fetch('assets/kart_song.mp3'+AV);KS.buf=await AC.decodeAudioData(await r.arrayBuffer());KS.own=false;KS.a=.13;KS.len=20;}catch(e){KS.st=0;KS.next=perfT+10;}}
+const ksMsg=t=>{const e=document.getElementById('songMsg');if(e)e.textContent=t;};
+function ksVoice(o){const s=AC.createBufferSource(),lp=AC.createBiquadFilter(),g=AC.createGain(),p=AC.createStereoPanner?AC.createStereoPanner():null,t=AC.currentTime;s.buffer=KS.buf;s.loop=true;s.loopStart=KS.a;s.loopEnd=KS.a+KS.len;lp.type='lowpass';lp.frequency.value=16000;g.gain.value=0;s.connect(lp);lp.connect(g);if(p){g.connect(p);p.connect(mixIn);}else g.connect(mixIn);s.start(t,KS.a+(Date.now()/1000)%KS.len);
+  const v={o,s,g:g.gain,f:lp.frequency,p:p&&p.pan,r:s.playbackRate,vr:0,q:0,kill(){v.g.setTargetAtTime(0,AC.currentTime,.05);try{s.stop(AC.currentTime+.4);}catch(e){}}};KS.v.push(v);return v;}
+// how a passing kart sounds from distance d while the gap changes at vr m/s (negative = coming closer)
+const ksHear=(d,vr)=>({g:1.15*Math.min(1,Math.pow(11/Math.max(d,11),.95))*clamp((520-d)/160,0,1),r:clamp(340/(340+clamp(vr,-190,260)),.58,1.85),f:Math.max(700,16000*Math.exp(-Math.max(0,d-20)/95))});
+function ksTick(dt,off){if(!AC||!mixIn)return;const want=[];if(KT.on&&started)want.push('me');for(const p of MP.peers.values())if(p.st&&p.st.kt&&p.ghost&&p.ghost.g.visible)want.push(p);
+  if(want.length&&!KS.st&&!(KS.next>perfT))ksLoad();if(!KS.buf)return;
+  for(const v of KS.v.slice())if(!want.includes(v.o)){v.kill();KS.v.splice(KS.v.indexOf(v),1);}
+  const t=AC.currentTime+.004,room=ROOMS&&BR.on,px=RETRO&&(RM.m||RM.to);
+  for(const o of want){const v=KS.v.find(v=>v.o===o)||ksVoice(o);if(o==='me'){v.g.setTargetAtTime(off||px?0:room?.10:.80,t,.06);v.f.setTargetAtTime(room?420:16000,t,.1);continue;}
+    const a=o.ghost.g.position,c=camera.position,dx=a.x-c.x,dy=a.y-c.y,dz=a.z-c.z,d=Math.hypot(dx,dy,dz);let vr=v.d==null?0:(d-v.d)/Math.max(dt,.004);v.d=d;if(Math.abs(vr)>420)vr=v.vr;v.vr+=(vr-v.vr)*(1-Math.exp(-dt/.07));
+    const h=ksHear(d,v.vr);v.hr=h.r;v.hg=h.g;v.g.setTargetAtTime(off||px||room||o.st.cr?0:h.g,t,.05);v.r.setTargetAtTime(h.r,t,.035);v.f.setTargetAtTime(h.f,t,.06);if(v.p)v.p.setTargetAtTime(clamp((dx*_cr.x+dz*_cr.z)/Math.max(d,4)*.85,-.85,.85),t,.04);}}
 const lineX=s=>lerpA(LINE.o,s),lineV=s=>lerpA(VP,s);
 // ================= 3D SCENE =================
 const renderer=new THREE.WebGLRenderer({canvas:glc,antialias:true,powerPreference:'high-performance',logarithmicDepthBuffer:true});
@@ -509,7 +532,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 // photo textures; every one has a drawn fallback, so the game still runs if a file is missing
-const IMG={},AV=/^[\d.]+$|localhost/.test(location.hostname)?'?v=7bd71465':'';let _ld=0;const _lp=()=>{const g=document.getElementById('go');_ld++;if(g)g.textContent='Loading '+Math.min(99,Math.round(_ld/18*100))+'%';};
+const IMG={},AV=/^[\d.]+$|localhost/.test(location.hostname)?'?v=3ece6d10':'';let _ld=0;const _lp=()=>{const g=document.getElementById('go');_ld++;if(g)g.textContent='Loading '+Math.min(99,Math.round(_ld/18*100))+'%';};
 const _js=Promise.all(['models','kart'].map(n=>fetch('assets/'+n+'.json'+AV).then(r=>r.ok?r.json():null).catch(()=>null)));
 await Promise.all(['asphalt.jpg','asphalt_n.jpg','grass.jpg','grass_n.jpg','dry.jpg','gravel.jpg','gravel_n.jpg','crowd.jpg','pit.jpg','bank.webp','treeline.webp','trees.webp','bike.jpg','bike_m.jpg','bike_n.jpg','sky_partly.jpg','sky_overcast.jpg',localStorage.getItem('apexgp_tod')==='sunset'?'sky_sunset.jpg':'sky_clear.jpg'].map(n=>new Promise(r=>{const i=new Image();i.onload=()=>{IMG[n]=i;_lp();r();};i.onerror=()=>{_lp();r();};i.src='assets/'+n+AV;})));
 const [NM,NK]=await _js;
@@ -1803,7 +1826,7 @@ function clearAI(){for(const a of AI)a.k.root.visible=false;AI.length=0;}
 function spawnAI(n,lvl,mySlot){clearAI();for(let i=0;i<n;i++){if(!aiPool[i]){const k=makeBike(LIV[1+i%7]);scene.add(k.root);aiPool[i]=k;}const k=aiPool[i];k.root.visible=true;const slot=i>=mySlot?i+1:i,g=gridAt(slot);
     const sk=LVL[lvl].k*(1.012-i*0.0075);AI.push({k,vp:profile(16.6*sk*sk,11.5*sk),name:k.lv.n[0]+k.lv.n.slice(1).toLowerCase(),c:k.lv.a==='#17181c'?'#d9b45a':k.lv.a,s:g.s,x:g.x,vx:0,v:0,phi:0,ax:0,skill:sk,bias:(Math.random()-0.5)*0.9,off:0,cross:0,fin:null,react:0.12+Math.random()*0.28,wob:Math.random()*99,mood:0,moodT:0,wait:0,pos:k.root.position,load:0,rpm:4000,cr:0});}}
 const gap=(a,b)=>{let d=a-b;if(d>L/2)d-=L;if(d<-L/2)d+=L;return d;};
-function others(){const o=AI.slice();for(const p of MP.peers.values())if(p.ghost&&p.ghost.g.visible&&p.st)o.push(p.au||(p.au={pos:p.ghost.g.position})),Object.assign(p.au,{pos:p.ghost.g.position,v:+p.st.v||0,cr:p.st.cr});return o;}
+function others(){const o=AI.slice();for(const p of MP.peers.values())if(p.ghost&&p.ghost.g.visible&&p.st)o.push(p.au||(p.au={pos:p.ghost.g.position})),Object.assign(p.au,{pos:p.ghost.g.position,v:+p.st.v||0,cr:p.st.cr,kt:p.st.kt});return o;}
 function stepAI(dt){
   if(!AI.length)return;const wet=Math.sqrt(gripWet()),go=!MP.lock,since=go?(performance.now()-MP.goT)/1000:0,all=[...AI,{s:B.s,x:B.x,v:B.v,me:1,cr:B.crashed>0}];
   for(const a of AI){
@@ -2300,7 +2323,9 @@ function frameBody(t){
   if(auto){window.__tab('mp');cd.value=auto.toUpperCase();setTimeout(()=>mpConnect(auto,false),400);}
 }
 window.__mp=MP;
-window.__apex={KT,setKart,toggleKart,kartVis,BR,brMon:()=>brMon,brM:()=>brM,brEnter,brHit,brStep,brReset,brBuild,RZ,RM,setGear,vol:()=>outG&&+outG.gain.value.toFixed(3),FXP,FXQ,FXA,FXC,B,I,W_,setWx:k=>{wxKey=k;const w=WX[k];W_.cloud=w.cloud;W_.rain=w.rain;W_.wet=w.rain>0?Math.min(1,0.4+w.rain):0;},applyWeather,setDiff,shiftDown,shiftUp,step,camera,renderer,scene,MB,grade,sun,hemi,skyU,setCam:c=>{cam=c;camInit=false;},HS,updVisual,hud,frameAt:s=>frameAt(s),kapAt:s=>kapAt(s),L,G,AI,LINE,VP,lineX,lineV,spawnAI,stepAI,drawAI,Q,applyQ,bike,composer};
+document.getElementById('songFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;if(f.size>40e6){ksMsg('That file is too big. Keep it under 40 MB.');return;}try{const d=await f.arrayBuffer();await ksDB('readwrite',s=>s.put({n:f.name,d},'f'));ksMsg('Saved: '+f.name+'. Pick the kart to hear it.');if(AC)ksLoad();}catch(x){ksMsg('Could not save that file in this browser.');}});
+document.getElementById('songClear').addEventListener('click',async()=>{try{await ksDB('readwrite',s=>s.delete('f'));}catch(x){}document.getElementById('songFile').value='';ksMsg('Using the built-in beat.');if(AC)ksLoad();});
+window.__apex={KS,ksHear,mix:()=>[AC,mixIn],KT,setKart,toggleKart,kartVis,BR,brMon:()=>brMon,brM:()=>brM,brEnter,brHit,brStep,brReset,brBuild,RZ,RM,setGear,vol:()=>outG&&+outG.gain.value.toFixed(3),FXP,FXQ,FXA,FXC,B,I,W_,setWx:k=>{wxKey=k;const w=WX[k];W_.cloud=w.cloud;W_.rain=w.rain;W_.wet=w.rain>0?Math.min(1,0.4+w.rain):0;},applyWeather,setDiff,shiftDown,shiftUp,step,camera,renderer,scene,MB,grade,sun,hemi,skyU,setCam:c=>{cam=c;camInit=false;},HS,updVisual,hud,frameAt:s=>frameAt(s),kapAt:s=>kapAt(s),L,G,AI,LINE,VP,lineX,lineV,spawnAI,stepAI,drawAI,Q,applyQ,bike,composer};
 requestAnimationFrame(frame);
 window.__apexReady=true;goBtn.disabled=false;goLabel();
 window.claude?.hot?.snapshot?.(()=>({best:lap.best,tc,aw,cam}));
