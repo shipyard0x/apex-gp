@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://i.ytimg.com; media-src 'self' blob: data: mediastream:; connect-src 'self' ws: wss: data: blob: https://cdn.jsdelivr.net https://18-219-6-7.sslip.io; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#2a1430"><title>Stay Close</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -121,7 +121,7 @@ input{font:800 18px Nunito,sans-serif;border:0;border-radius:14px;padding:12px 1
 #cgo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none}#cgo.on{display:block}#cfl{position:absolute;inset:0;overflow:hidden;pointer-events:none}#cfl div{position:absolute;bottom:22%;max-width:38%;font-size:22px;text-shadow:0 2px 5px #000,0 0 3px #000;animation:cfl 4.2s ease-out forwards}@keyframes cfl{0%{opacity:0;transform:translateY(20px)}10%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translateY(-150px)}}
 @media(orientation:portrait){#cbr .l{flex-wrap:wrap}#cch{order:9;flex-basis:100%}}
 .scrm #cbr .l:first-child,.scrm #cpl,.scrm #cb1,.scrm #cb2,.scrm #css{display:none}
-#nst{position:fixed;left:50%;bottom:calc(3px + var(--sb));transform:translateX(-50%);z-index:9;font:800 11px Nunito,sans-serif;opacity:.65;pointer-events:none;text-shadow:0 1px 2px #000;white-space:nowrap}</style>
+#nst{position:fixed;left:50%;bottom:calc(3px + var(--sb));transform:translateX(-50%);z-index:9;font:800 11px Nunito,sans-serif;opacity:.65;pointer-events:none;text-shadow:0 1px 2px #000;white-space:nowrap}#gate{position:fixed;left:50%;top:calc(64px + var(--st));transform:translateX(-50%);z-index:45;display:none;align-items:center;gap:8px;background:rgba(42,20,48,.95);color:var(--cream);border-radius:14px;padding:10px 14px;font-size:15px;max-width:92%}#gate.on{display:flex}#gate button{font-size:14px;padding:8px 12px;white-space:nowrap}</style>
 <script>
 // the game now lives on a secure address. The old link brings your island along
 (()=>{const S='https://18-219-6-7.sslip.io',L=localStorage,ok=/^sc_((s|h)_[A-Z]{5}|cur|n|c|w|pet|hat|ar|ab|photos|fished|q)$/,ver=t=>{try{return +JSON.parse(t).v||0;}catch{return 0;}};
@@ -144,7 +144,7 @@ else if(location.hostname==='18.219.6.7'){fetch(S+'/health',{mode:'no-cors',cach
 <button id="heart" aria-label="Send a heart"><svg viewBox="0 0 24 24"><path d="M12 21S3 14.5 3 8.5A4.7 4.7 0 0 1 12 6a4.7 4.7 0 0 1 9 2.5C21 14.5 12 21 12 21z"/></svg></button><button id="leave">Give up</button><button id="cinv" class="go"></button>
 <div id="cine"><div id="cst"><video id="cv" playsinline disablepictureinpicture></video><div id="cy"></div><div id="csb"></div><div id="cwt"></div><button class="go" id="cgo">Tap to start</button><div id="cfl"></div></div><div id="cq"></div><div id="cm" role="status"></div>
 <div id="cbr"><div class="l"><span id="ctm">0:00</span><input type="range" id="csk" min="0" max="1" step="0.1" value="0" aria-label="Position"></div><div class="l"><button id="cpl">Play</button><button id="cb1">-10s</button><button id="cb2">+10s</button><input type="range" id="cvo" min="0" max="1" step="0.05" value="1" aria-label="Volume"><span id="cre"><button aria-label="Heart">❤️</button><button aria-label="Laugh">😂</button><button aria-label="Shock">😱</button><button aria-label="Cry">😭</button></span><form id="cch"><input id="cti" maxlength="80" placeholder="Say something" aria-label="Say something" autocomplete="off"></form><button id="css">Subtitles</button><button id="cfs">Full screen</button></div></div>
-<button id="cx">Leave</button><input type="file" id="cf" accept="video/*,.mkv,.mp4,.webm,.mov" hidden><input type="file" id="csf" accept=".srt,.vtt" hidden></div><div id="nst"></div><div id="ban" role="status"></div><div id="flash"></div>
+<button id="cx">Leave</button><input type="file" id="cf" accept="video/*,.mkv,.mp4,.webm,.mov" hidden><input type="file" id="csf" accept=".srt,.vtt" hidden></div><div id="nst"></div><div id="gate" role="alert"><span id="gqn"></span><button class="go" id="gqy">Let them in</button><button id="gqx">No</button></div><div id="ban" role="status"></div><div id="flash"></div>
 <script type="module">
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -267,21 +267,30 @@ function net(code){want=code;if(ws){ws.onclose=null;ws.close();}wsOk=false;ws=ne
  ws.onopen=()=>ws.send(JSON.stringify({t:'join',room:'SC'+code}));
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch{return;}if(m.t==='hello'){wsOk=true;hi();}else if(m.t==='st'&&m.d&&typeof m.d==='object')inMsg(m.d,false);};
  ws.onclose=()=>{wsOk=false;if(want===code)setTimeout(()=>{if(want===code)net(code);},900);};}
+// ---- nothing that arrives from outside is trusted
+const scrub=(o,n=0)=>{if(typeof o==='string')return/[<>"`]/.test(o)?o.replace(/[<>"`]/g,''):o;if(!o||typeof o!=='object')return o;if(n>8)return null;if(Array.isArray(o)){for(let i=0;i<o.length;i++)o[i]=scrub(o[i],n+1);return o;}for(const k of Object.keys(o)){if(k==='__proto__'||k==='constructor'||/[<>"`]/.test(k))delete o[k];else o[k]=scrub(o[k],n+1);}return o;};
+const DK=(()=>{let k=store.get('dk','');if(!/^[0-9a-f]{32}$/.test(k)){k=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('dk',k);}return k;})();
+const palK=()=>'pals_'+(SV&&SV.id||want),pals=()=>{const a=store.get(palK(),[]);return Array.isArray(a)?a:[];},palAdd=k=>{const a=pals();if(!a.includes(k))store.set(palK(),[k,...a].slice(0,6));};
+const GQ={no:new Set(),k:'',t:0};
+// the first device to join an island is remembered. Any other one has to be let in
+function known(d){const k=String(d.dk||d.u).slice(0,40);if(GQ.no.has(k))return false;const a=pals();if(!a.length||a.includes(k)){palAdd(k);return true;}if(GQ.k!==k){GQ.k=k;$('gqn').textContent=(clean(d.n)||'Someone')+' wants to join from a new device';}GQ.t=performance.now();$('gate').classList.add('on');return false;}
+$('gqy').onclick=()=>{palAdd(GQ.k);GQ.k='';$('gate').classList.remove('on');sfx('ding');};$('gqx').onclick=()=>{GQ.no.add(GQ.k);GQ.k='';$('gate').classList.remove('on');};setInterval(()=>{if(performance.now()-GQ.t>6000){GQ.k='';$('gate').classList.remove('on');}},2000);
 // ---- straight from one device to the other when possible, over the server when not
 const NL={pc:null,f:null,r:null,rx:0,sq:0,at:0,n:0,who:'',lat:.15,ls:{},iq:[],sg:null,fps:60,fc:0};
 const p2p=()=>!!NL.r&&NL.r.readyState==='open'&&performance.now()-NL.rx<2500,tick=()=>p2p()?.045:.07;
 const wsend=d=>{if(ws&&wsOk&&ws.readyState===1)ws.send(JSON.stringify({t:'st',d}));};
 const FAST={s:1,c:1,i:1,f:1};
 const send=(d,far)=>{d.q_=++NL.sq;if(!far&&d.k!=='who'&&p2p()){const quick=FAST[d.k]&&!(d.ev&&d.ev.length)&&!d.end&&NL.f&&NL.f.readyState==='open';try{if(quick){if(NL.f.bufferedAmount<4e4)NL.f.send(JSON.stringify(d));}else NL.r.send(JSON.stringify(d));return;}catch{}}wsend(d);};
-function inMsg(d,direct){if(d.k==='rt')return rtIn(d).catch(()=>{});if(d.k==='pg'){const o=JSON.stringify({k:'pp',u:G.uid,t:d.t,w:d.w});if(direct){NL.rx=performance.now();try{(NL.f.readyState==='open'?NL.f:NL.r).send(o);}catch{}}else if(d.u===partner)wsend(JSON.parse(o));return;}
+function inMsg(d,direct){if(!d||typeof d.k!=='string'||typeof d.u!=='string'||d.u.length>16)return;if(d.k==='rt')return rtIn(d).catch(()=>{});if(d.k==='pg'){const o=JSON.stringify({k:'pp',u:G.uid,t:d.t,w:d.w});if(direct){NL.rx=performance.now();try{(NL.f.readyState==='open'?NL.f:NL.r).send(o);}catch{}}else if(d.u===partner)wsend(JSON.parse(o));return;}
  if(direct)NL.rx=performance.now();if(d.k==='pp'){if(!!d.w!==!!direct){const r=(performance.now()-d.t)/1000;if(r>=0&&r<5&&(direct||!p2p()))NL.lat=NL.lt===!!direct?lerp(NL.lat,r,.35):r,NL.lt=!!direct;}return;}
+ if(d.k!=='cn')scrub(d);
  // a late packet must not undo a newer one, but what happened in it still counts
  if(d.q_&&typeof d.u==='string'){const L=NL.ls[d.u]||(NL.ls[d.u]={s:0,l:0});if(FAST[d.k]){if(d.q_<L.s){delete d.p;delete d.R;delete d.S;if(!(d.ev&&d.ev.length)&&!d.end)return;}else L.s=d.q_;}else if(d.k==='L'||d.k==='hi'){if(d.q_<L.l)return;L.l=d.q_;}}
  if(d.k==='who'&&!direct&&G.host&&G.ph!=='home'&&G.ph!=='join')return hi(true);onMsg(d);}
 function rtOut(id,o){const s=JSON.stringify(o),n=Math.ceil(s.length/3500);for(let i=0;i<n;i++)wsend({k:'rt',u:G.uid,to:partner,id,m:NL.sq++,i,n,s:s.slice(i*3500,(i+1)*3500)});}
 function rtEnd(){for(const c of[NL.f,NL.r,NL.pc])try{c&&c.close();}catch{}NL.pc=NL.f=NL.r=null;NL.rx=0;NL.iq=[];}
 function rtNew(id){rtEnd();const pc=NL.pc=new RTCPeerConnection(ICE);NL.id=id;pc.onicecandidate=e=>{if(e.candidate&&NL.pc===pc)rtOut(id,{c:e.candidate});};pc.onconnectionstatechange=()=>{if(NL.pc===pc&&pc.connectionState==='failed'){rtEnd();}};return pc;}
-function rtCh(c){if(c.label==='f')NL.f=c;else NL.r=c;c.onmessage=e=>{let d;try{d=JSON.parse(e.data);}catch{return;}if(d&&typeof d==='object'&&(NL.f===c||NL.r===c))inMsg(d,true);};c.onopen=ping;}
+function rtCh(c){if(c.label==='f')NL.f=c;else NL.r=c;c.onmessage=e=>{const w=performance.now();if(w-(c.w0||0)>1000){c.w0=w;c.n0=0;}if(++c.n0>150||typeof e.data!=='string'||e.data.length>65536)return;let d;try{d=JSON.parse(e.data);}catch{return;}if(d&&typeof d==='object'&&(NL.f===c||NL.r===c))inMsg(d,true);};c.onopen=ping;}
 async function rtStart(){NL.at=performance.now();NL.n++;const id=Math.random().toString(36).slice(2,8),pc=rtNew(id);rtCh(pc.createDataChannel('f',{ordered:false,maxRetransmits:0}));rtCh(pc.createDataChannel('r'));await pc.setLocalDescription(await pc.createOffer());rtOut(id,{d:{type:'offer',sdp:pc.localDescription.sdp}});}
 const rtB={};
 async function rtIn(d){if(d.to!==G.uid||d.u!==partner||!window.RTCPeerConnection||d.n>12)return;let o;if(d.n===1)o=d.s;else{const k=d.id+':'+(d.m-d.i),b=rtB[k]||(rtB[k]=[]);b[d.i]=d.s;if(b.filter(x=>x!==undefined).length<d.n)return;delete rtB[k];o=b.join('');}o=JSON.parse(o);
@@ -294,7 +303,7 @@ setInterval(()=>{const now=performance.now();ping();if(NL.who!==partner){NL.who=
 // where the other one is by now, not where they were when the packet left
 function aim(o,x,z){const t=performance.now(),dt=(t-(o.a_t||0))/1000,X=x-o.tx,Z=z-o.tz;if(dt>.4||Math.hypot(X,Z)>2.2)o.a_x=o.a_z=0;else if(dt>.012){const m=Math.min(1,11/(Math.hypot(X,Z)/dt||1));o.a_x=lerp(o.a_x||0,X/dt*m,.55);o.a_z=lerp(o.a_z||0,Z/dt*m,.55);if(Math.hypot(X,Z)<.015)o.a_x=o.a_z=0;}o.a_t=t;}
 const led=o=>o.a_t?Math.min(p2p()?.12:.2,(performance.now()-o.a_t)/1000+NL.lat*.5):0,pAX=o=>o.tx+(o.a_x||0)*led(o),pAZ=o=>o.tz+(o.a_z||0)*led(o);
-const hi=far=>{if(G.ph==='home')return;const i=G.me,o={u:G.uid,n:G.n[i],c:G.ch[i],w:G.w[i],pet:G.pet[i],h:G.hat[i],ar:G.ar[i],ab:G.ab[i],z:document.hidden};send(G.ph==='join'?{k:'who',u:G.uid}:G.host?{k:'L',...o,to:partner,ph:G.ph,r:G.r,sd:G.sd,sv:SV,res:G.res,ml:G.ml,fg:G.fg,cup:G.cup,rst:G.rest,hv:HM.id===SV.id?HM.v:-2}:{k:'hi',...o},far===true);};
+const hi=far=>{if(G.ph==='home')return;const i=G.me,o={u:G.uid,dk:DK,n:G.n[i],c:G.ch[i],w:G.w[i],pet:G.pet[i],h:G.hat[i],ar:G.ar[i],ab:G.ab[i],z:document.hidden};send(G.ph==='join'?{k:'who',u:G.uid}:G.host?{k:'L',...o,to:partner,ph:G.ph,r:G.r,sd:G.sd,sv:SV,res:G.res,ml:G.ml,fg:G.fg,cup:G.cup,rst:G.rest,hv:HM.id===SV.id?HM.v:-2}:{k:'hi',...o},far===true);};
 setInterval(()=>{if(G.host&&SV&&HM.id!==SV.id&&G.ph!=='home'&&G.ph!=='join')loadH();hi();},1000);document.addEventListener('visibilitychange',hi);
 const clean=s=>String(s||'').replace(/[<>&"]/g,'').slice(0,12);
 const isW=w=>WP[w]?w:'bow';
@@ -303,14 +312,14 @@ function heard(){G.heard=performance.now();if(!G.on){G.on=true;if(G.ph==='isle'|
 function onMsg(d){
  if(d.k==='cn')return cineMsg(d);
  if(d.k==='L'){
-  if(G.ph==='join'||(G.host&&(G.ph==='isle'||G.ph==='cas')&&d.u!==G.uid&&d.u<G.uid&&(!partner||partner===d.u))){// somebody already runs this island
+  if(G.ph==='join'||(G.host&&(G.ph==='isle'||G.ph==='cas')&&d.u!==G.uid&&d.u<G.uid&&(!partner||partner===d.u)&&known(d))){// somebody already runs this island
    const mine=SV&&SV.id===want?SV:loadSV(want);const wasHost=G.host&&G.ph!=='join';G.host=false;G.me=1;const my=wasHost?0:1;if(wasHost){G.n[1]=G.n[0];G.ch[1]=G.ch[0];G.w[1]=G.w[0];G.pet[1]=G.pet[0];G.hat[1]=G.hat[0];G.ar[1]=G.ar[0];G.ab[1]=G.ab[0];}partner=d.u;if(mine&&d.sv&&mine.v>d.sv.v)send({k:'sv',u:G.uid,sv:mine});G.ph='';}
   if(G.host)return;if(d.to&&d.to!==G.uid){if(!G.warn){G.warn=1;toast('This island already has two players');}return;}
-  partner=d.u;who(d,0);if(d.sv&&d.sv.id){SV=fixSV(d.sv);keep();}G.res=d.res;G.ml=d.ml;G.fg=FG[d.fg]?d.fg:'sumo';G.cup=d.cup||null;G.rest=d.rst;if(SV&&HM.id!==SV.id)loadH();if(d.hv>=0&&d.hv<HM.v&&performance.now()-(G.hs||0)>3000){G.hs=performance.now();sendH();}else if(d.hv>HM.v&&G.ph==='cas'&&performance.now()-(G.hs||0)>1500){G.hs=performance.now();send({k:'hq',u:G.uid});}const o=G.ph,r=G.r;G.ph=d.ph;G.r=d.r;G.sd=d.sd;if(o!==G.ph||r!==G.r){if(o==='')hi();phase();}else if(isle)isle.dirty=1;return;}
+  if(partner!==d.u&&d.dk)palAdd(String(d.dk).slice(0,40));partner=d.u;who(d,0);if(d.sv&&/^[A-Z]{5}$/.test(d.sv.id)){SV=fixSV(d.sv);keep();}G.res=d.res;G.ml=d.ml;G.fg=FG[d.fg]?d.fg:'sumo';G.cup=d.cup||null;G.rest=d.rst;if(SV&&HM.id!==SV.id)loadH();if(d.hv>=0&&d.hv<HM.v&&performance.now()-(G.hs||0)>3000){G.hs=performance.now();sendH();}else if(d.hv>HM.v&&G.ph==='cas'&&performance.now()-(G.hs||0)>1500){G.hs=performance.now();send({k:'hq',u:G.uid});}const o=G.ph,r=G.r;G.ph=d.ph;G.r=d.r;G.sd=d.sd;if(o!==G.ph||r!==G.r){if(o==='')hi();phase();}else if(isle)isle.dirty=1;return;}
  if(!G.host){if(d.u===partner){heard();if((d.k==='s'||d.k==='f')&&game&&d.r===G.r)game.net(d);if(d.k==='i'&&isle)isle.net(d);else if(d.k==='hm')gotH(d);else if(d.k==='hb')gotB(d);}return;}
  if(G.ph==='join')return;
  if(d.k==='who'){hi();return;}
- if(d.k==='hi'){if(partner&&partner!==d.u&&performance.now()-G.heard<5000)return;const nw=partner!==d.u;partner=d.u;who(d,1);if(nw)hi();return;}
+ if(d.k==='hi'){if(partner&&partner!==d.u&&performance.now()-G.heard<5000)return;const nw=partner!==d.u;if(nw&&!known(d))return;partner=d.u;who(d,1);if(nw)hi();return;}
  if(d.u!==partner)return;heard();
  if(d.k==='sv'&&d.sv&&d.sv.id===SV.id&&d.sv.v>SV.v){SV=fixSV(d.sv);bump();}else if(d.k==='fair')startFair(d.g);else if(d.k==='f'&&game&&d.r===G.r)game.net(d);
  else if(d.k==='buy')buy(d.b);else if(d.k==='go')startRun();else if(d.k==='again')again(d.nx);else if(d.k==='sail')sail(d.to);else if(d.k==='hb')hop(d.o);else if(d.k==='hq'){if(HM.id!==SV.id)loadH();sendH();}else if(d.k==='hm'){if(HM.id!==SV.id)loadH();gotH(d);}else if(d.k==='plan')plan(d.p);else if(d.k==='home')goHome();else if(d.k==='c'&&game&&d.r===G.r)game.net(d);else if(d.k==='i'&&isle)isle.net(d);}

@@ -17,7 +17,7 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(PUB)) { res.writeHead(403).end(); return; }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found'); return; }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': p.startsWith('/assets/') && /[?&]v=/.test(req.url) ? 'public, max-age=31536000, immutable' : 'no-cache' });
+    res.writeHead(200, { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': p.startsWith('/assets/') && /[?&]v=/.test(req.url) ? 'public, max-age=31536000, immutable' : 'no-cache' });
     res.end(data);
   });
 });
@@ -39,7 +39,16 @@ function leave(ws) {
   ws.room = null;
 }
 
-wss.on('connection', ws => {
+// guessing room codes must be hopeless: few joins per address per minute
+const joins = new Map(), MAX_JOINS_PER_MIN = 20, MAX_CONNS_PER_IP = 24;
+const ipOf = req => { const a = req.socket.remoteAddress || '', local = a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
+  return local && req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',').pop().trim() : a; };
+setInterval(() => joins.clear(), 60000);
+
+wss.on('connection', (ws, req) => {
+  ws.ip = ipOf(req);
+  let same = 0; for (const o of wss.clients) if (o.ip === ws.ip) same++;
+  if (same > MAX_CONNS_PER_IP) { ws.close(); return; }
   ws.id = 'p' + (nextId++).toString(36).padStart(4, '0');
   ws.room = null; ws.alive = true; ws.bucket = MAX_MSGS_PER_SEC; ws.last = null;
   ws.on('pong', () => { ws.alive = true; });
@@ -50,6 +59,8 @@ wss.on('connection', ws => {
     if (m.t === 'join' && typeof m.room === 'string') {
       const code = m.room.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
       if (!code) return;
+      const n = (joins.get(ws.ip) || 0) + 1; joins.set(ws.ip, n);
+      if (n > MAX_JOINS_PER_MIN) { ws.close(); return; }
       leave(ws);
       let r = rooms.get(code);
       if (!r) { r = new Map(); rooms.set(code, r); }
