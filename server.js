@@ -22,7 +22,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8 * 1024 });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 24 * 1024 });
 const rooms = new Map();             // code -> Map(id -> ws)
 let nextId = 1;
 const MAX_PER_ROOM = 16, MAX_MSGS_PER_SEC = 40;
@@ -46,6 +46,8 @@ const ipOf = req => { const a = req.socket.remoteAddress || '', local = a === '1
 setInterval(() => joins.clear(), 60000);
 
 wss.on('connection', (ws, req) => {
+  // only pages of this site may talk to it
+  try { const o = req.headers.origin; if (o && new URL(o).host !== req.headers.host) { ws.close(); return; } } catch { ws.close(); return; }
   ws.ip = ipOf(req);
   let same = 0; for (const o of wss.clients) if (o.ip === ws.ip) same++;
   if (same > MAX_CONNS_PER_IP) { ws.close(); return; }
