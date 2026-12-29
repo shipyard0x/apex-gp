@@ -25,7 +25,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 24 * 1024 });
 const rooms = new Map();             // code -> Map(id -> ws)
 let nextId = 1;
-const MAX_PER_ROOM = 16, MAX_MSGS_PER_SEC = 40;
+const MAX_PER_ROOM = 16, MAX_MSGS_PER_SEC = 70;
 
 function leave(ws) {
   if (!ws.room) return;
