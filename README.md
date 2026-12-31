@@ -57,3 +57,7 @@ different circuit, joiners switch to it automatically.
 - Bike model: based on "SuperGP v1" by SuperBiker (https://sketchfab.com/3d-models/supergp-v1-7470a25431404034ab7521135eada178), CC BY 4.0, repainted and modified.
 - Kart model: based on "Modular Go-kart" by Jungle Jim (https://sketchfab.com/3d-models/modular-go-kart-35ed6acb8016410d9b2a32d41ef2ca54), CC BY 4.0, recoloured and modified.
 - Engine sounds are synthesised; players can load their own recordings in the menu.
+
+## Peeche Mat Dekho (peeche.html)
+
+Figures based on "Zombie Woman" and "Zombie Nurse" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, changed. Furniture and textures: Poly Haven, CC0. Voices: Kokoro TTS (Apache 2.0). Other new sounds are generated.
