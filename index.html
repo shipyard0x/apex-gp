@@ -52,7 +52,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <div id="mpRoom" hidden>
 <div class="bigcode">Room <span id="mpCodeBig"></span></div>
 <div class="rec"><input id="mpLink" readonly aria-label="Invite link"><button type="button" id="mpCopy" class="small hot">Copy invite</button></div>
-<ul id="mpList"></ul>
+<ul id="mpList"></ul><label class="hint" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="mpDirect" style="margin-top:4px"><span>Direct connection. Less delay, but people in this room could find your internet address. Turn it off if you race with people you don't know.</span></label>
 <div class="rec" id="mpHostRow" hidden><select id="mpMode" aria-label="Mode"><option value="race">Race</option><option value="cop">Police Chase</option></select><select id="mpLaps" aria-label="Laps"><option value="1">1 lap</option><option value="3" selected>3 laps</option><option value="5">5 laps</option><option value="10">10 laps</option></select><button type="button" id="mpStart" class="small hot">Start race</button></div>
 <div class="rec"><button type="button" id="mpLeave" class="small">Leave room</button></div>
 </div>
@@ -1829,7 +1829,7 @@ function hud(){
   const big=(t,yy,sz,c,bg)=>{ctx.font=`700 ${sz*u}px ${FONT}`;const w3=ctx.measureText(t).width+44*u;rr(W/2-w3/2,yy-sz*0.95*u,w3,sz*1.9*u,8*u,bg);ctx.fillStyle=c;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,W/2,yy+1*u);ctx.textBaseline='alphabetic';};
   if(!mpNeedClick&&!paused&&b.crashed<=0&&b.v<1.5&&!b.blown&&!MP.lock){const st=!b.running?'Press E to start the engine':b.gear===0?(antiStall?'Press Ctrl for 1st gear':'Hold left click (clutch) and press Ctrl for 1st'):(antiStall?'Pull the mouse down towards you to open the throttle':(b.lever>0.5?'Mouse down to about 9,000 rpm, then let go of left click':'Hold left click (clutch) before you rev it'));big(st,H*0.64,22,'#fff','rgba(200,20,30,.90)');}
   if(MP.lock&&racing){const left=(MP.startAt-performance.now())/1000,lit=clamp(Math.floor(6-left),0,5),cy2=H*0.27,rd=21*u;rr(W/2-160*u,cy2-38*u,320*u,76*u,12*u,'rgba(6,8,12,.86)');for(let k=0;k<5;k++){const x=W/2-116*u+k*58*u;if(k<lit){ctx.shadowColor='#ff1a1a';ctx.shadowBlur=22*u;}ctx.fillStyle=k<lit?'#ff2020':'#26100f';ctx.beginPath();ctx.arc(x,cy2,rd,0,7);ctx.fill();ctx.shadowBlur=0;}T(left>5?'Grid P'+(MP.slot+1)+' — '+(autoG?'get the revs up':'Ctrl for 1st, get the revs up'):'',W/2,cy2+66*u,18,'#fff','center');}
-  if(!racing&&MP.mode){const n=1+[...MP.peers.values()].filter(p=>p.st&&p.st.trk===trackKey).length;T('Room '+MP.code+'  ·  '+n+(n>1?' riders':' rider')+(MP.host?'  ·  Esc, then Start race':'  ·  waiting for the host'),W-18*u,206*u,13,'#ffc53d','right');}
+  if(!racing&&MP.mode){const n=1+[...MP.peers.values()].filter(p=>p.st&&p.st.trk===trackKey).length;T('Room '+MP.code+'  ·  '+n+(n>1?' riders':' rider')+(MP.host?'  ·  Esc, then Start race':'  ·  waiting for the host')+mpNetTxt(),W-18*u,206*u,13,'#ffc53d','right');}
   if(MP.mode){const near=[];for(const p of MP.peers.values()){const st=p.st;if(!st||st.trk!==trackKey)continue;near.push({n:safeName(st.n),c:safeCol(st.c),d:gap(+st.s||0,b.s)});}near.sort((x,q)=>Math.abs(x.d)-Math.abs(q.d));near.slice(0,2).forEach((r,k)=>{const t=(r.d>=0?'▲ ':'▼ ')+r.n+'  '+Math.round(Math.abs(r.d))+' m';ctx.font=`700 ${14*u}px ${FONT}`;const w3=ctx.measureText(t).width+26*u;rr(W/2-w3/2,(96+k*28)*u,w3,24*u,5*u,BG);ctx.fillStyle=r.c;ctx.fillRect(W/2-w3/2,(96+k*28)*u,4*u,24*u);T(t,W/2+2*u,(113+k*28)*u,14,'#fff','center');});}
   if(mpNeedClick&&locked&&AC&&AC.state==='running')mpNeedClick=false;if(mpNeedClick&&!paused)big('Click to take control',H*0.62,24,'#fff','rgba(200,20,30,.95)');
   if(wh.t>0.4)big('Wheelie  '+wh.t.toFixed(1)+' s   '+Math.round(wh.d)+' m',H*0.17,24,'#ffc53d','rgba(8,11,16,.72)');
@@ -1847,7 +1847,7 @@ const MPCOL=['#ff3b3b','#2f7bff','#ffb000','#19c37d','#b04dff','#ff6ec7','#f2f2f
 try{MP.name=localStorage.getItem('apexgp_name')||('Rider'+(100+Math.floor(Math.random()*900)));MP.color=localStorage.getItem('apexgp_color')||MPCOL[0];}catch(e){MP.name='Rider';}
 const safeName=s=>String(s||'').replace(/[^\p{L}\p{N} _.\-]/gu,'').slice(0,16)||'Rider';
 const safeCol=c=>/^#[0-9a-f]{6}$/i.test(String(c))?c:'#cccccc';
-const mkCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c;};
+const mkCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(const v of crypto.getRandomValues(new Uint8Array(8)))c+=a[v&31];return c;};
 function mpProgress(){return MP.racing?(MP.cross-1)*L+B.s:B.s;}
 function mpState(){const b=B,st={n:MP.name,c:MP.color,trk:trackKey,s:+b.s.toFixed(2),x:+b.x.toFixed(2),p:+b.phi.toFixed(3),v:ROOMS&&BR.on?0:+(b.v*KX()).toFixed(1),kt:KT.on?1:0,dr:KT.on?+((B.dr||0)+(B.don||0)).toFixed(2):0,bo:KT.on?+Math.max(B.bo||0,Math.min(1,Math.abs(B.dr||0)*1.7)).toFixed(2):0,bt:KT.on?KT.nt>0?3:B.boost>0?B.bl||1:0:0,w:+b.thw.toFixed(2),cr:b.crashed>0?1:0,
   br:ROOMS&&BR.on?brNet():undefined,ch:CH.on?{r:CH.me}:undefined,et:KT.on?-1:engType,lap:MP.cross,pr:+mpProgress().toFixed(1),fin:MP.finT,rid:MP.race?MP.race.id:null,slot:MP.slot};
@@ -1865,6 +1865,35 @@ function mpRenderList(){const ul=document.getElementById('mpList');if(!ul)return
   if(ri)ri.hidden=!on;if(id)id.hidden=on;
   if(pill){const n=rows.length;pill.textContent=!on?'Not connected':MP.connected?'Connected ✓ · '+n+' rider'+(n>1?'s':'')+' in room':'Connecting…';pill.className='pill'+(MP.connected?' on':'');}
   const cb=document.getElementById('mpCodeBig');if(cb)cb.textContent=MP.code||'';const lk=document.getElementById('mpLink');if(lk&&lk.value!==mpInvite())lk.value=mpInvite();}
+// ---------- straight from rider to rider when the networks allow it, the server as backup
+const DC={on:1,q:0,ice:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],lastWs:0,sg:{},rx:0};
+try{DC.on=localStorage.getItem('apexgp_direct')==='0'?0:1;}catch(e){}
+const dcOk=()=>DC.on&&MP.mode==='ws'&&String(MP.code||'').length===8&&typeof RTCPeerConnection==='function',dcLive=p=>!!(p.dc&&p.dc.readyState==='open'&&performance.now()-p.drx<900);
+function dcEnd(p){for(const c of[p.dc,p.pc])try{c&&c.close();}catch(e){}p.dc=p.pc=null;p.drx=-1e9;p.iq=[];}
+function dcSig(p,o){const s=JSON.stringify(o),n=Math.ceil(s.length/3000),g=Math.random().toString(36).slice(2,8);for(let i=0;i<n;i++)MP.to(p.id,{g,i,n,s:s.slice(i*3000,(i+1)*3000)});}
+function dcNew(p,id){dcEnd(p);const pc=p.pc=new RTCPeerConnection({iceServers:DC.ice});p.cid=id;pc.onicecandidate=e=>{if(e.candidate&&p.pc===pc)dcSig(p,{id,c:e.candidate});};pc.onconnectionstatechange=()=>{if(p.pc===pc&&pc.connectionState==='failed')dcEnd(p);};return pc;}
+function dcCh(p,c){p.dc=c;c.onmessage=e=>{const w=performance.now();if(w-(c.w||0)>1000){c.w=w;c.n=0;}if(++c.n>120||typeof e.data!=='string'||e.data.length>6000||p.dc!==c||MP.peers.get(p.id)!==p)return;let d;try{d=JSON.parse(e.data);}catch(x){return;}p.drx=w;mpOnState(p.id,d,1);};}
+async function dcStart(p){p.try=(p.try||0)+1;p.at=performance.now();const id=Math.random().toString(36).slice(2,8),pc=dcNew(p,id);dcCh(p,pc.createDataChannel('s',{ordered:false,maxRetransmits:0}));await pc.setLocalDescription(await pc.createOffer());dcSig(p,{id,d:{type:'offer',sdp:pc.localDescription.sdp}});}
+async function dcIn(from,m){const p=MP.peers.get(from);if(!p||!dcOk()||!m||!(m.n>0&&m.n<9)||typeof m.s!=='string')return;const k=from+m.g,b=DC.sg[k]||(DC.sg[k]=[]);b[m.i|0]=m.s;if(b.filter(x=>x!==undefined).length<m.n)return;delete DC.sg[k];const o=JSON.parse(b.join(''));
+  if(o.d&&o.d.type==='offer'){if(MP.myId<from)return;const pc=dcNew(p,o.id);pc.ondatachannel=e=>dcCh(p,e.channel);await pc.setRemoteDescription(o.d);await pc.setLocalDescription(await pc.createAnswer());dcSig(p,{id:o.id,d:{type:'answer',sdp:pc.localDescription.sdp}});}
+  else if(!p.pc||o.id!==p.cid)return;else if(o.d)await p.pc.setRemoteDescription(o.d);else if(!p.pc.remoteDescription){p.iq.push(o.c);return;}else{await p.pc.addIceCandidate(o.c).catch(()=>{});return;}
+  const q=p.iq;p.iq=[];for(const c of q)await p.pc.addIceCandidate(c).catch(()=>{});}
+// one packet for everyone, plus an echo of their clock so each side knows the delay without extra traffic
+function mpSendAll(now){const st=mpState();st.q=++DC.q;st.T=Math.round(now);if(dcOk())st.dc=1;let far=0,n=0;
+  for(const p of MP.peers.values()){n++;if(dcOk()&&p.st&&p.st.dc&&MP.myId&&MP.myId<p.id&&!dcLive(p)&&(p.try||0)<4&&now-(p.at||-1e9)>8000&&[...MP.peers.values()].filter(dcLive).length<8)dcStart(p).catch(()=>{});
+    if(p.dc&&p.dc.readyState==='open'&&p.dc.bufferedAmount<2e4){st.e={[p.id]:[p.T||0,Math.round(now-(p.rt||now))]};try{p.dc.send(JSON.stringify(st));}catch(e){}}if(!dcLive(p))far++;}
+  if(far||!n?now-DC.lastWs>62:now-DC.lastWs>450){DC.lastWs=now;st.e={};for(const p of MP.peers.values())if(!dcLive(p)&&p.T)st.e[p.id]=[p.T,Math.round(now-p.rt)];MP.send(st);}}
+// where the rider is now: their last known place carried forward by their own speed and the measured delay
+function mpClock(p,st){const now=performance.now(),T=+st.T;if(!(T>0))return;const o=now-T;p.off=p.off===undefined||Math.abs(o-p.off)>1500?o:Math.min(p.off+.4,o);p.T=T;p.rt=now;const e=st.e&&st.e[MP.myId];if(Array.isArray(e)&&e[0]>0){const r=now-e[0]-(+e[1]||0);if(r>=0&&r<3000)p.lat=p.lat===undefined?r/2:p.lat+(r/2-p.lat)*.12;}}
+function mpLive(p,st,dt){const n=p.buf.length,b=p.buf[n-1],now=performance.now(),wrap=d=>d>L/2?d-L:d<-L/2?d+L:d;
+  const lat=Math.min(p.lat===undefined?120:p.lat,600),age=clamp((p.T?now-p.off+lat-b.T:now-b.t+lat)/1000,0,.75),go=b.cr?0:1;
+  const ts=b.s+(p.vs||0)*age*go,tx=b.x+clamp((p.vx||0)*Math.min(age,.22),-.9,.9)*go;
+  if(p.rs===undefined||p.trk!==st.trk){p.rs=ts;p.rx=tx;p.rp=b.p;p.rw=b.w;p.trk=st.trk;}
+  p.rs+=(p.vs||0)*dt*go;const er=wrap(ts-p.rs);if(Math.abs(er)>30)p.rs=ts;else p.rs+=er*(1-Math.exp(-dt*6));p.rs=((p.rs%L)+L)%L;
+  const k=1-Math.exp(-dt*9);p.rx+=(tx-p.rx)*k;p.rp+=(b.p-p.rp)*(1-Math.exp(-dt*12));p.rw+=(b.w-p.rw)*(1-Math.exp(-dt*12));
+  st.s=p.rs;st.x=p.rx;st.pr=b.pr+wrap(p.rs-b.s);}
+function mpNetTxt(){let a=0,n=0,d=0;for(const p of MP.peers.values()){if(p.lat===undefined)continue;a+=p.lat;n++;if(dcLive(p))d++;}return n?'  ·  '+(d===n?'direct ':d?'mixed ':'via server ')+Math.round(a/n)+' ms':'';}
+setInterval(()=>{if(MP.mode!=='ws'||!MP.connected||!MP.peers.size||!MP.raw)return;let l=0,n=0,d=0;for(const p of MP.peers.values()){if(p.lat!==undefined){l+=p.lat;n++;}if(dcLive(p))d++;}MP.raw({t:'stat',s:['gp',MP.peers.size,'direct',d,'lat',n?Math.round(l/n):-1,started?'on':'menu',MP.racing?'race':'free',CH.on?'police':ROOMS&&BR.on?'rooms':KT.on?'kart':'bike'].join(' ')});},15000);
 // ghosts
 function makeGhost(col,name){let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))%97;
   const k=makeBike({a:col,b:col==='#f2f2f2'?'#1b1d22':'#f3f5f7',c:'#121317',k:'#ffffff',num:String(h+2),n:name.toUpperCase().slice(0,8)}),g=k.root;
@@ -1873,23 +1902,23 @@ function makeGhost(col,name){let h=0;for(const c of name)h=(h*31+c.charCodeAt(0)
   const tex=new THREE.CanvasTexture(tc);tex.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthWrite:false,depthTest:false,transparent:true}));sp.renderOrder=999;sp.scale.set(1.6,0.4,1);sp.position.set(0,2.1,-0.6);g.add(sp);
   scene.add(g);return{g,sp,lean:k.lean,wh:k.wh,k};
 }
-function mpOnState(id,st){
-  if(!st||typeof st!=='object')return;let p=MP.peers.get(id);
-  if(!p){p={id,buf:[],ghost:null,name:'',col:''};MP.peers.set(id,p);mpRenderList();if(started)msg(safeName(st.n)+' joined the room',2.4,'#3ddc84');}
+function mpOnState(id,st,direct){
+  if(!st||typeof st!=='object')return;let p=MP.peers.get(id);if(p&&st.q>0){if(st.q<=p.q&&p.q-st.q<4000)return;p.q=st.q;}
+  if(!p){p={id,buf:[],ghost:null,name:'',col:'',q:+st.q||0,drx:-1e9,iq:[]};MP.peers.set(id,p);mpRenderList();if(started)msg(safeName(st.n)+' joined the room',2.4,'#3ddc84');}
   const nm=safeName(st.n),cl=safeCol(st.c);
   if(p.ghost&&(p.name!==nm||p.col!==cl)){scene.remove(p.ghost.g);p.ghost=null;}
   p.name=nm;p.col=cl;if(p.st&&started&&!paused&&Number.isInteger(st.et)&&Number.isInteger(p.st.et)&&st.et!==p.st.et&&(st.et===-1||ENGINES[st.et]))msg(nm+' swapped to '+(st.et<0?'the KART':ENGINES[st.et].name),2.2,'#5fd0ff');const changed=!p.st||p.st.n!==st.n||p.st.trk!==st.trk||p.st.host!==st.host;p.st=st;
-  p.buf.push({t:performance.now(),s:+st.s||0,x:+st.x||0,p:+st.p||0,w:+st.w||0,cr:st.cr?1:0});if(p.buf.length>8)p.buf.shift();
+  mpClock(p,st);{const l=p.buf[p.buf.length-1],b={t:performance.now(),T:+st.T||0,s:+st.s||0,x:+st.x||0,p:+st.p||0,w:+st.w||0,pr:+st.pr||0,cr:st.cr?1:0},h=l?(b.T&&l.T?b.T-l.T:b.t-l.t)/1000:0;if(h>.012&&h<1){let d=b.s-l.s;if(d>L/2)d-=L;if(d<-L/2)d+=L;if(Math.abs(d)>150*h+4){p.vs=0;p.vx=0;p.rs=undefined;}else{p.vs=(p.vs||0)+(d/h-(p.vs||0))*Math.min(1,h*11);p.vx=(p.vx||0)+((b.x-l.x)/h-(p.vx||0))*Math.min(1,h*8);}}p.buf.push(b);if(p.buf.length>4)p.buf.shift();}
   if(changed)mpRenderList();
   if(st.host&&!MP.host){if(st.race&&!(typeof st.fin==='number'))mpFollowRace(st.race,st.trk);else if(!started&&TRACKS[st.trk]&&st.trk!==trackKey)mpSwitch(st.trk,'Host picked ');}
 }
-function mpOnLeft(id){const p=MP.peers.get(id);if(p&&p.st&&started)msg(safeName(p.st.n)+' left the room',2,'#ffb02e');if(p&&p.ghost)scene.remove(p.ghost.g);MP.peers.delete(id);mpRenderList();}
+function mpOnLeft(id){const p=MP.peers.get(id);if(p&&p.st&&started)msg(safeName(p.st.n)+' left the room',2,'#ffb02e');if(p&&p.ghost)scene.remove(p.ghost.g);if(p)dcEnd(p);MP.peers.delete(id);mpRenderList();}
 function mpSwitch(trk,why){if(MP.sw)return;MP.sw=1;try{localStorage.setItem('apexgp_track',trk);localStorage.setItem('apexgp_rejoin',MP.code);}catch(e){}mpSetStatus(why+TRACKS[trk].name+', switching circuit…');setTimeout(()=>location.reload(),300);}
 function mpFollowRace(r,trk){
   if(!r||typeof r.id!=='string')return;
   if(TRACKS[r.trk]&&r.trk!==trackKey){mpSwitch(r.trk,'Host is racing at ');return;}
   if(WX[r.wx]&&r.wx!==wxKey){wxKey=r.wx;const w=WX[wxKey];W_.cloud=w.cloud;W_.rain=w.rain;W_.wet=w.rain>0?Math.min(1,0.4+w.rain):0;const ws=document.getElementById('wxSel');if(ws)ws.value=wxKey;}
-  const left=+r.left;if(MP.raceSeen===r.id){if(MP.lock&&MP.race&&MP.race.id===r.id&&left>200){const t=performance.now()+left;if(Math.abs(t-MP.startAt)>180)MP.startAt=t;MP.wait=r.wait?1:0;}return;}MP.raceSeen=r.id;if(!Number.isFinite(left))return;
+  const hp=[...MP.peers.values()].find(p=>p.st&&p.st.race===r),left=+r.left-(hp&&hp.lat!==undefined?hp.lat:0);if(MP.raceSeen===r.id){if(MP.lock&&MP.race&&MP.race.id===r.id&&left>200){const t=performance.now()+left;if(Math.abs(t-MP.startAt)>70)MP.startAt=t;MP.wait=r.wait?1:0;}return;}MP.raceSeen=r.id;if(!Number.isFinite(left))return;
   mpBeginRace({id:r.id,laps:clamp(+r.laps||3,1,20),trk:r.trk,wx:r.wx,md:r.md==='cop'?'cop':undefined},Math.max(0,left));
 }
 function mpSlot(){const ids=[MP.myId||'~me',...[...MP.peers.values()].filter(p=>p.st&&p.st.trk===trackKey).map(p=>p.id)].sort();return Math.max(0,ids.indexOf(MP.myId||'~me'));}
@@ -1915,16 +1944,13 @@ function mpStandings(){const rows=[{n:MP.name,c:MP.color,pr:mpProgress(),fin:MP.
   rows.sort((a,b)=>(a.fin!=null&&b.fin!=null)?a.fin-b.fin:(a.fin!=null?-1:b.fin!=null?1:b.pr-a.pr));return rows;}
 function mpUpdate(dt){
   if(!MP.mode)return;const now=performance.now();
-  if(MP.send&&now-MP.lastSend>66){MP.lastSend=now;MP.send(mpState());}
-  const rt=now-130;
+  if(MP.send&&now-MP.lastSend>31){MP.lastSend=now;mpSendAll(now);}
   for(const p of MP.peers.values()){
     const st=p.st;if(!st||st.trk!==trackKey||p.buf.length===0||st.br){if(p.ghost)p.ghost.g.visible=false;continue;}
     if(!p.ghost)p.ghost=makeGhost(p.col===MP.color?MPCOL[(MPCOL.indexOf(p.col)+1+(p.id.length%5))%MPCOL.length]:p.col,p.name);const G=p.ghost;G.g.visible=true;
-    let a=p.buf[0],b=p.buf[p.buf.length-1];for(let i=0;i<p.buf.length-1;i++)if(p.buf[i].t<=rt&&p.buf[i+1].t>=rt){a=p.buf[i];b=p.buf[i+1];break;}
-    const k=b.t>a.t?clamp((rt-a.t)/(b.t-a.t),0,1):1;let ds=b.s-a.s;if(ds>L/2)ds-=L;if(ds<-L/2)ds+=L;
-    const sx=a.s+ds*k,xx=a.x+(b.x-a.x)*k,ph=a.p+(b.p-a.p)*k,f=frameAt(sx);
+    const b=p.buf[p.buf.length-1];mpLive(p,st,dt);const sx=p.rs,xx=p.rx,ph=p.rp,f=frameAt(sx);
     G.g.position.set(f.x+Math.cos(f.h)*xx,f.y,f.z+Math.sin(f.h)*xx);G.g.rotation.set(Math.atan(slopeAt(sx)),-f.h,0,'YXZ');
-    G.lean.rotation.z=-(b.cr?Math.sign(ph||1)*1.45:ph);if(G.sp){const dd=G.g.position.distanceTo(camera.position),k2=clamp(dd/14,1,18);G.sp.scale.set(1.6*k2,0.4*k2,1);G.sp.position.y=2.1+0.25*(k2-1);}G.wh.rotation.x=a.w+(b.w-a.w)*k;plant(G.k,b.cr?0:ph,Math.min(0,a.w+(b.w-a.w)*k),sx,xx,dt);G.k.lod(G.g.position.distanceTo(camera.position));if(!!st.kt!==!!G.k.kt)setKart(G.k,!!st.kt);if(G.k.kt){const dc=G.g.position.distanceTo(camera.position),bo=b.cr?0:+st.bo||0;let e=(+st.dr||0)-(G.dr||0);e-=Math.round(e/6.28319)*6.28319;G.dr=(G.dr||0)+e*Math.min(1,dt*12);kartVis(G.k,b.cr?0:ph,+st.v||0,0,dt,0,kapAt(sx),dc,G.dr,bo);kartFx(G.k,bo,+st.bt||0,+st.v||0,frameAt(sx).h,dt,dc<160);}else G.k.pose(ph,0.5,0,dt);{const w=(+st.v||0)/RW*dt;G.k.rearW.rotation.x-=w;G.k.frontW.rotation.x-=w;}
+    G.lean.rotation.z=-(b.cr?Math.sign(ph||1)*1.45:ph);if(G.sp){const dd=G.g.position.distanceTo(camera.position),k2=clamp(dd/14,1,18);G.sp.scale.set(1.6*k2,0.4*k2,1);G.sp.position.y=2.1+0.25*(k2-1);}G.wh.rotation.x=p.rw;plant(G.k,b.cr?0:ph,Math.min(0,p.rw),sx,xx,dt);G.k.lod(G.g.position.distanceTo(camera.position));if(!!st.kt!==!!G.k.kt)setKart(G.k,!!st.kt);if(G.k.kt){const dc=G.g.position.distanceTo(camera.position),bo=b.cr?0:+st.bo||0;let e=(+st.dr||0)-(G.dr||0);e-=Math.round(e/6.28319)*6.28319;G.dr=(G.dr||0)+e*Math.min(1,dt*12);kartVis(G.k,b.cr?0:ph,+st.v||0,0,dt,0,kapAt(sx),dc,G.dr,bo);kartFx(G.k,bo,+st.bt||0,+st.v||0,frameAt(sx).h,dt,dc<160);}else G.k.pose(ph,0.5,0,dt);{const w=(+st.v||0)/RW*dt;G.k.rearW.rotation.x-=w;G.k.frontW.rotation.x-=w;}
   }
 }
 async function mpConnect(code,create){
@@ -1943,16 +1969,16 @@ async function mpConnect(code,create){
     const proto=location.protocol==='https:'?'wss://':'ws://';const url=window.APEX_SERVER||(/^https?:$/.test(location.protocol)?proto+location.host+'/ws':null);
     if(!url){mpSetStatus('Open the website version to race with friends.');MP.code=null;return;}
     mpSetStatus('Connecting…');let ws;try{ws=new WebSocket(url);}catch(e){mpSetStatus("Couldn't reach the race server.");return;}
-    MP.mode='ws';MP.send=d=>{if(ws.readyState===1)ws.send(JSON.stringify({t:'st',d}));};MP.leaveFn=()=>{try{ws.close();}catch(e){}};
+    MP.mode='ws';MP.send=d=>{if(ws.readyState===1)ws.send(JSON.stringify({t:'st',d}));};MP.raw=o=>{if(ws.readyState===1)ws.send(JSON.stringify(o));};MP.to=(id,d)=>MP.raw({t:'to',id,d});MP.leaveFn=()=>{try{ws.close();}catch(e){}};
     ws.onopen=()=>ws.send(JSON.stringify({t:'join',room:code}));
-    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(err){return;}if(m.t==='hello'){MP.myId=m.id;MP.connected=true;mpSetStatus((MP.host?'Room created':'Joined room')+' — you\'re connected. '+(MP.host?'Copy the invite link for your friends, then press Ride.':'Press Ride to go on track; you\'ll see everyone in the room.'));}else if(m.t==='st')mpOnState(String(m.id),m.d);else if(m.t==='left')mpOnLeft(String(m.id));else if(m.t==='full')mpSetStatus('That race is full (16 riders).');};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(err){return;}if(m.t==='to')dcIn(String(m.id),m.d).catch(()=>{});else if(m.t==='ice'){const a=(Array.isArray(m.s)?m.s:[m.s]).filter(x=>x&&x.credential);if(a.length)DC.ice=[...DC.ice.filter(x=>!x.credential),...a];}else if(m.t==='hello'){MP.raw({t:'ice'});MP.myId=m.id;MP.connected=true;mpSetStatus((MP.host?'Room created':'Joined room')+' — you\'re connected. '+(MP.host?'Copy the invite link for your friends, then press Ride.':'Press Ride to go on track; you\'ll see everyone in the room.'));}else if(m.t==='st')mpOnState(String(m.id),m.d);else if(m.t==='left')mpOnLeft(String(m.id));else if(m.t==='full')mpSetStatus('That race is full (16 riders).');};
     ws.onclose=()=>{if(MP.mode==='ws'){MP.mode=null;MP.connected=false;mpSetStatus('Disconnected from the race server. Try Join again.');}};
     ws.onerror=()=>mpSetStatus("Couldn't reach the race server.");
   }
   if(MP.mode==='room')mpSetStatus((create?'Room created':'Joined room')+' — you\'re connected. '+(create?'Friends join with the code (they need access to this game in Claude). Then press Ride.':'Press Ride to go on track.'));else mpSetStatus('Connecting to room '+code+'…');
   try{const u=new URL(location.href);if(/^https?:$/.test(u.protocol)&&MP.mode==='ws'){u.searchParams.set('room',code);history.replaceState(null,'',u);}}catch(e){}
 }
-function mpLeave(quiet){for(const p of MP.peers.values())if(p.ghost)scene.remove(p.ghost.g);MP.peers.clear();if(MP.leaveFn)MP.leaveFn();
+function mpLeave(quiet){for(const p of MP.peers.values()){dcEnd(p);if(p.ghost)scene.remove(p.ghost.g);}MP.peers.clear();if(MP.leaveFn)MP.leaveFn();
   MP.mode=null;MP.connected=false;MP.send=null;MP.leaveFn=null;MP.host=false;MP.race=null;MP.racing=false;MP.lock=false;MP.code=null;if(!quiet)mpSetStatus('Left the race.');mpRenderList();}
 function mpStart(){if(!MP.host||!MP.mode)return;initAudio();if(AC&&AC.state==='suspended')AC.resume();setTimeout(lockMouse,0);const laps=clamp(+document.getElementById('mpLaps').value||3,1,20);
   const r={id:mkCode()+Date.now().toString(36).slice(-4),laps,trk:trackKey,wx:wxKey};if(CH.set==='cop'&&CHOK){r.md='cop';r.laps=20;}MP.raceSeen=r.id;MP.exp=[...MP.peers.values()].filter(p=>p.st).length;MP.holdT=performance.now();mpBeginRace(r,9000);}
@@ -2410,7 +2436,7 @@ function brLeave(){BR.on=false;BR.fl=1;BR.esc=BR.seed;brSnd(false);BR.done=lap.n
 function brSay(a,b,t){BR.say=a;BR.say2=b;BR.sayT=t;}
 const brHit=(x,z,r)=>{for(const[a,b,c,d]of brM.box){const px=clamp(x,a,b),pz=clamp(z,c,d),dx=x-px,dz=z-pz,q=dx*dx+dz*dz;if(q<r*r){if(q>1e-9){const l=Math.sqrt(q);return[dx/l*(r-l),dz/l*(r-l)];}const e=[x-a+r,b-x+r,z-c+r,d-z+r],k=e.indexOf(Math.min(...e));return k===0?[-e[0],0]:k===1?[e[1],0]:k===2?[0,-e[2]]:[0,e[3]];}}return null;};
 // ---- who is in here with me ----
-function brSync(dt){brPeers.length=0;if(!MP.mode)return;for(const p of MP.peers.values()){const q=p.st&&p.st.trk===trackKey&&p.st.br;if(!q||q.sd!==BR.seed||!Number.isFinite(+q.x)||!Number.isFinite(+q.z)){if(p.wk)p.wk.g.visible=false;continue;}const k=1-Math.exp(-dt*11);if(p.bx==null||Math.hypot(p.bx-q.x,p.bz-q.z)>7){p.bx=+q.x;p.bz=+q.z;p.byw=+q.y||0;}const ox=p.bx,oz=p.bz;p.bx+=(+q.x-p.bx)*k;p.bz+=(+q.z-p.bz)*k;let e=(+q.y||0)-p.byw;e=Math.atan2(Math.sin(e),Math.cos(e));p.byw+=e*k;p.bv=(p.bv||0)+(Math.hypot(p.bx-ox,p.bz-oz)/Math.max(dt,.001)-(p.bv||0))*Math.min(1,dt*8);
+function brSync(dt){brPeers.length=0;if(!MP.mode)return;for(const p of MP.peers.values()){const q=p.st&&p.st.trk===trackKey&&p.st.br;if(!q||q.sd!==BR.seed||!Number.isFinite(+q.x)||!Number.isFinite(+q.z)){if(p.wk)p.wk.g.visible=false;continue;}const k=1-Math.exp(-dt*(dcLive(p)?17:11));if(p.bx==null||Math.hypot(p.bx-q.x,p.bz-q.z)>7){p.bx=+q.x;p.bz=+q.z;p.byw=+q.y||0;}const ox=p.bx,oz=p.bz;p.bx+=(+q.x-p.bx)*k;p.bz+=(+q.z-p.bz)*k;let e=(+q.y||0)-p.byw;e=Math.atan2(Math.sin(e),Math.cos(e));p.byw+=e*k;p.bv=(p.bv||0)+(Math.hypot(p.bx-ox,p.bz-oz)/Math.max(dt,.001)-(p.bv||0))*Math.min(1,dt*8);
     brPeers.push({p,id:p.id,n:p.name,x:p.bx,z:p.bz,yaw:p.byw,t:!!q.t,dn:!!q.d,ns:clamp(+q.ns||0,0,1),f:q.f&7,q});}
   for(const o of brPeers){const nw=o.f&~BR.f;if(nw){BR.f|=nw;brFuseGot(o.n);}}}
 function brNet(){const o={sd:BR.seed,x:+BR.x.toFixed(2),z:+BR.z.toFixed(2),y:+BR.yaw.toFixed(2),t:BR.torch?1:0,d:BR.down>0||BR.dead>0?1:0,ns:+BR.ns.toFixed(2),f:BR.f};if(BR.auth)o.m=brMon.map(m=>[+m.x.toFixed(2),+m.z.toFixed(2),+m.yaw.toFixed(2),m.st,+m.sp.toFixed(1),...(m.kind===3?[m.fm|0,m.wh|0,m.wait>0?+m.wait.toFixed(2):0,m.t?1:0,m.cr?1:0]:[])]),o.bo=+BR.boT.toFixed(1),o.bw=+BR.bw.toFixed(1);return o;}
@@ -2683,7 +2709,7 @@ function frameBody(t){
   nm.value=MP.name;cl.innerHTML=MPCOL.map((c,i)=>`<option value="${c}">${['Red','Blue','Yellow','Green','Purple','Pink','White','Cyan'][i]}</option>`).join('');cl.value=MP.color;
   nm.addEventListener('change',()=>{MP.name=safeName(nm.value);nm.value=MP.name;try{localStorage.setItem('apexgp_name',MP.name);}catch(e){}mpRenderList();});
   cl.addEventListener('change',()=>{MP.color=safeCol(cl.value);try{localStorage.setItem('apexgp_color',MP.color);}catch(e){}mpRenderList();});
-  document.getElementById('mpCreate').addEventListener('click',()=>{MP.name=safeName(nm.value);nm.value=MP.name;const c=mkCode();cd.value=c;mpConnect(c,true);});
+  {const d=document.getElementById('mpDirect');d.checked=!!DC.on;d.addEventListener('change',()=>{DC.on=d.checked?1:0;try{localStorage.setItem('apexgp_direct',DC.on?'1':'0');}catch(e){}for(const p of MP.peers.values()){p.try=0;p.at=-1e9;if(!DC.on)dcEnd(p);}});}document.getElementById('mpCreate').addEventListener('click',()=>{MP.name=safeName(nm.value);nm.value=MP.name;const c=mkCode();cd.value=c;mpConnect(c,true);});
   document.getElementById('mpJoin').addEventListener('click',()=>{MP.name=safeName(nm.value);mpConnect(cd.value,false);});
   document.getElementById('mpStart').addEventListener('click',()=>{mpStart();});
   document.getElementById('mpLeave').addEventListener('click',()=>mpLeave(false));

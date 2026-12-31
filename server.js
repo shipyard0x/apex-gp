@@ -67,12 +67,19 @@ wss.on('connection', (ws, req) => {
   let same = 0; for (const o of wss.clients) if (o.ip === ws.ip) same++;
   if (same > MAX_CONNS_PER_IP) { ws.close(); return; }
   ws.id = 'p' + (nextId++).toString(36).padStart(4, '0');
-  ws.room = null; ws.alive = true; ws.bucket = MAX_MSGS_PER_SEC; ws.last = null;
+  ws.room = null; ws.alive = true; ws.bucket = MAX_MSGS_PER_SEC; ws.sig = 120; ws.last = null;
   ws.on('pong', () => { ws.alive = true; });
   ws.on('message', buf => {
-    if (--ws.bucket < 0) return;                       // simple flood guard
-    let m; try { m = JSON.parse(buf); } catch { return; }
-    if (!m || typeof m !== 'object') return;
+    if (ws.bucket + ws.sig <= 0) return;               // simple flood guard
+    let m; try { m = JSON.parse(buf); } catch { ws.bucket--; return; }
+    if (!m || typeof m !== 'object') { ws.bucket--; return; }
+    if (m.t === 'to') {                                // connection set-up between two riders: only the named one gets it, never the room
+      if (--ws.sig < 0 || buf.length > 4200 || !ws.room || !m.d || typeof m.d !== 'object') return;
+      const o = rooms.get(ws.room).get(String(m.id));
+      if (o && o !== ws && o.readyState === 1) o.send(JSON.stringify({ t: 'to', id: ws.id, d: m.d }));
+      return;
+    }
+    if (--ws.bucket < 0) return;
     if (m.t === 'join' && typeof m.room === 'string') {
       const code = m.room.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
       if (!code) return;
@@ -99,7 +106,7 @@ wss.on('connection', (ws, req) => {
   ws.on('close', () => leave(ws));
 });
 
-setInterval(() => { for (const ws of wss.clients) ws.bucket = MAX_MSGS_PER_SEC; }, 1000);
+setInterval(() => { for (const ws of wss.clients) { ws.bucket = MAX_MSGS_PER_SEC; ws.sig = 120; } }, 1000);
 setInterval(() => {
   for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); }
 }, 15000);
