@@ -39,6 +39,21 @@ function leave(ws) {
   ws.room = null;
 }
 
+// short-lived passes for the nearby relay. The real key stays on this server
+const TURN = { id: process.env.TURN_KEY_ID || '', tok: process.env.TURN_KEY_API_TOKEN || '', per: new Map(), day: 0 };
+setInterval(() => TURN.per.clear(), 36e5); setInterval(() => { TURN.day = 0; }, 864e5);
+async function ice(ws) {
+  if (!TURN.id || !TURN.tok || Date.now() - (ws.iceAt || 0) < 6e5) return;
+  const n = (TURN.per.get(ws.ip) || 0) + 1; TURN.per.set(ws.ip, n);
+  if (n > 12 || ++TURN.day > 250) return;
+  ws.iceAt = Date.now();
+  try {
+    const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + TURN.id + '/credentials/generate-ice-servers', { method: 'POST', headers: { Authorization: 'Bearer ' + TURN.tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 21600 }), signal: AbortSignal.timeout(5000) });
+    if (!r.ok) { console.log('relay pass refused', r.status); return; }
+    const j = await r.json(); if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'ice', s: j.iceServers }));
+  } catch (e) { console.log('relay pass failed', e.name); }
+}
+
 // guessing room codes must be hopeless: few joins per address per minute
 const joins = new Map(), MAX_JOINS_PER_MIN = 20, MAX_CONNS_PER_IP = 24;
 const ipOf = req => { const a = req.socket.remoteAddress || '', local = a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
@@ -70,6 +85,11 @@ wss.on('connection', (ws, req) => {
       r.set(ws.id, ws); ws.room = code;
       ws.send(JSON.stringify({ t: 'hello', id: ws.id }));
       for (const [id, o] of r) if (o !== ws && o.last) ws.send(JSON.stringify({ t: 'st', id, d: o.last }));
+    } else if (m.t === 'ice' && ws.room && ws.room.startsWith('SC')) {
+      ice(ws);
+    } else if (m.t === 'stat' && ws.room && typeof m.s === 'string') {
+      // connection health in plain numbers: no address, no name, no room code
+      const n = Date.now(); if (n - (ws.statAt || 0) > 9000) { ws.statAt = n; console.log('stat ' + m.s.replace(/[^\w ./-]/g, '').slice(0, 90)); }
     } else if (m.t === 'st' && ws.room && m.d && typeof m.d === 'object') {
       ws.last = m.d;
       const out = JSON.stringify({ t: 'st', id: ws.id, d: m.d });
