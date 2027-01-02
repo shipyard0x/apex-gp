@@ -1,6 +1,7 @@
 // Small game relay that runs close to the players. It passes messages between people in the same room and keeps nothing.
 import { DurableObject } from 'cloudflare:workers';
 const SITES = new Set(['https://18-219-6-7.sslip.io', 'http://18.219.6.7']);
+const PLACES = ['me', 'apac', 'apac-se', 'apac-ne', 'weur', 'eeur', 'afr', 'oc'], HOME = 'apac';
 const MAX = 16, PER_SEC = 90;
 export default {
   async fetch(req, env) {
@@ -10,7 +11,8 @@ export default {
     if ((req.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return new Response('no', { status: 426 });
     const room = (u.searchParams.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
     if (room.length < 4) return new Response('no', { status: 400 });
-    return env.ROOM.get(env.ROOM.idFromName(room)).fetch(req);
+    const at = PLACES.includes(u.searchParams.get('at')) ? u.searchParams.get('at') : HOME;
+    return env.ROOM.get(env.ROOM.idFromName(at + ':' + room), { locationHint: at }).fetch(req);
   }
 };
 export class Room extends DurableObject {
