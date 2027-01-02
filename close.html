@@ -152,6 +152,7 @@ else if(location.hostname==='18.219.6.7'){fetch(S+'/health',{mode:'no-cors',cach
 <div id="cine"><div id="cst"><video id="cv" playsinline disablepictureinpicture></video><div id="cy"></div><div id="csb"></div><div id="cwt"></div><button class="go" id="cgo">Tap to start</button><div id="cfl"></div></div><div id="cq"></div><div id="cm" role="status"></div>
 <div id="cbr"><div class="l"><span id="ctm">0:00</span><input type="range" id="csk" min="0" max="1" step="0.1" value="0" aria-label="Position"></div><div class="l"><button id="cpl">Play</button><button id="cb1">-10s</button><button id="cb2">+10s</button><input type="range" id="cvo" min="0" max="1" step="0.05" value="1" aria-label="Volume"><span id="cre"><button aria-label="Heart">❤️</button><button aria-label="Laugh">😂</button><button aria-label="Shock">😱</button><button aria-label="Cry">😭</button></span><form id="cch"><input id="cti" maxlength="80" placeholder="Say something" aria-label="Say something" autocomplete="off"></form><button id="css">Subtitles</button><button id="cfs">Full screen</button></div></div>
 <button id="cx">Leave</button><input type="file" id="cf" accept="video/*,.mkv,.mp4,.webm,.mov" hidden><input type="file" id="csf" accept=".srt,.vtt" hidden></div><button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button><button id="mic" aria-label="Turn the mic on"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="x" d="M4 4l16 16"/></svg></button><div id="spk"></div><div class="scr" id="set"><div class="card"><div class="hd"><h2>Settings</h2><span id="stp"></span><button class="go" id="stx">Done</button></div><div id="stt"></div><div id="stb"></div></div></div><div id="nst"></div><div id="gate" role="alert"><span id="gqn"></span><button class="go" id="gqy">Let them in</button><button id="gqx">No</button></div><div id="ban" role="status"></div><div id="flash"></div>
+<script src="relay.js?v=1"></script>
 <script type="module">
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -279,7 +280,7 @@ const AB='ABCDEFGHJKMNPQRSTUVWXYZ';let ws=null,wsOk=false,want='',partner='',gam
 const newSave=()=>({id:Array.from({length:5},()=>pick(AB)).join(''),v:1,c:0,b:{forge:0,garden:0,well:0,lib:0,shrine:0,tree:0},w:['bow','ham'],pets:{},best:0,runs:0,kills:0,boss:0,rx:[],rev:0,q:[],tt:0});
 let SV=null;const loadSV=id=>fixSV(store.get('s_'+id,null));const keep=()=>{if(!SV)return;store.set('s_'+SV.id,SV);store.set('cur',SV.id);};
 function bump(){SV.v++;keep();hi();if(isle)isle.dirty=1;}
-function net(code){want=code;if(ws){ws.onclose=null;ws.close();}wsOk=false;ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+function net(code){want=code;if(ws){ws.onclose=null;ws.close();}wsOk=false;ws=new(window.GameSocket||WebSocket)((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
  ws.onopen=()=>ws.send(JSON.stringify({t:'join',room:'SC'+code}));
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch{return;}if(m.t==='hello'){wsOk=true;hi();}else if(m.t==='st'&&m.d&&typeof m.d==='object')wsMsg(m.d);else if(m.t==='ice')iceMsg(m);};
  ws.onclose=()=>{wsOk=false;if(want===code)setTimeout(()=>{if(want===code)net(code);},900);};}
@@ -315,7 +316,7 @@ const FAST={s:1,c:1,i:1,f:1};
 const EV={n:0,q:[]};
 const pack=(d,far)=>{const l=[];for(const e of EV.q){if(far&&e[4])continue;l.push(e.slice(0,4));if(far)e[4]=1;if(l.length>=60)break;}d.er=l;};
 const send=(d,far)=>{d.q_=++NL.sq;const F=FAST[d.k];if(F){d.T=Math.round(performance.now());if(d.ev)for(const e of d.ev)EV.q.push([++EV.n,d.k,d.r||0,e,0]);delete d.ev;if(EV.q.length>240)EV.q.splice(0,EV.q.length-240);d.ak=(NL.ls[partner]||{}).e||0;}
- if(!far&&d.k!=='who'&&p2p()){try{if(F&&!d.end&&NL.f&&NL.f.readyState==='open'){pack(d,false);if(NL.f.bufferedAmount<3e4)NL.f.send(JSON.stringify(d));if(performance.now()-NL.rx<350)return;}else{if(F)pack(d,false);NL.r.send(JSON.stringify(d));return;}}catch{}}if(F)pack(d,true);wsend(d);};
+ if(!far&&d.k!=='who'&&p2p()){try{if(F&&!d.end&&NL.f&&NL.f.readyState==='open'){pack(d,false);if(NL.f.bufferedAmount<1400)NL.f.send(JSON.stringify(d));if(performance.now()-NL.rx<350)return;}else{if(F)pack(d,false);NL.r.send(JSON.stringify(d));return;}}catch{}}if(F)pack(d,true);wsend(d);};
 function inMsg(d,direct){if(!d||typeof d.k!=='string'||typeof d.u!=='string'||d.u.length>16||direct&&d.u!==partner)return;if(d.k==='rt')return rtIn(d).catch(()=>{});if(d.k==='pg'){const o=JSON.stringify({k:'pp',u:G.uid,t:d.t,w:d.w});if(direct){NL.rx=performance.now();try{(NL.f.readyState==='open'?NL.f:NL.r).send(o);}catch{}}else if(d.u===partner)wsend(JSON.parse(o));return;}
  if(direct)NL.rx=performance.now();if(d.k==='pp'){if(!!d.w!==!!direct){const r=(performance.now()-d.t)/1000;if(r>=0&&r<5&&(direct||!p2p()))NL.lat=NL.lt===!!direct?lerp(NL.lat,r,.35):r,NL.lt=!!direct;}return;}
  if(d.k!=='cn'&&d.k!=='vc'&&d.k!=='va')scrub(d);
@@ -335,7 +336,7 @@ async function rtIn(d){if(!okRt()||d.to!==G.uid||d.u!==partner||!window.RTCPeerC
  const q=NL.iq;NL.iq=[];for(const c of q)await NL.pc.addIceCandidate(c).catch(()=>{});}
 function ping(){if(NL.r&&NL.r.readyState==='open'){try{(NL.f&&NL.f.readyState==='open'?NL.f:NL.r).send(JSON.stringify({k:'pg',u:G.uid,t:performance.now()}));}catch{}}if(!p2p()&&G.on)wsend({k:'pg',u:G.uid,t:performance.now(),w:1});}
 setInterval(()=>{const now=performance.now();ping();if(NL.who!==partner){NL.who=partner;EV.q.length=0;NL.n=0;NL.at=0;if(G.host)rtEnd();}if(G.host&&G.on&&partner&&wsOk&&window.RTCPeerConnection&&!p2p()&&now-NL.at>(NL.n<4?7000:90000))rtStart().catch(()=>{});
- const e=$('nst');NL.fps=NL.fc;NL.fc=0;if(e){const t=G.on&&G.ph!=='home'&&G.ph!=='join'?(p2p()?NL.rl?'Nearby relay ':'Direct ':'Via server ')+Math.round(NL.lat*500)+' ms, '+NL.fps+' fps':'';if(e.textContent!==t)e.textContent=t;e.style.color=p2p()?'':'#ffb0a0';}},1000);
+ const e=$('nst');NL.fps=NL.fc;NL.fc=0;if(e){const t=G.on&&G.ph!=='home'&&G.ph!=='join'?(p2p()?NL.rl?'Nearby relay ':'Direct ':ws&&ws.isNear&&ws.isNear()?'Nearby relay ':'Via server ')+Math.round(NL.lat*500)+' ms, '+NL.fps+' fps':'';if(e.textContent!==t)e.textContent=t;e.style.color=p2p()?'':'#ffb0a0';}},1000);
 // movement is played back on the sender's own clock, a moment late, so uneven packets do not show as jumps
 const CK={u:'',off:0,jit:0,dl:90,iv:60,lt:0,T:0,c:0};
 function clock(u,T){const n=performance.now();if(CK.u!==u||n-CK.at>3000){CK.u=u;CK.off=n-T;CK.jit=10;CK.lt=T;CK.dl=90;CK.iv=60;}CK.at=n;CK.off=Math.min(CK.off+.15,n-T);CK.mn=Math.min(CK.mn??1e15,n-T);if(++CK.c>=24){if(CK.mn>CK.off+25){CK.off=CK.mn;CK.jit=10;}CK.c=0;CK.mn=1e15;}CK.jit=Math.max(n-T-CK.off,CK.jit*.985);if(T>CK.lt){CK.iv=lerp(CK.iv,Math.min(T-CK.lt,150),.1);CK.lt=T;}CK.dl=lerp(CK.dl,clamp(CK.iv+Math.min(CK.jit,170)+6,50,260),.06);CK.T=T;}
@@ -345,15 +346,15 @@ const pAX=o=>at_(o,'x'),pAZ=o=>at_(o,'z');
 // numbers only, so lag can be found without guessing: route, delay, frames. No names, no addresses
 setInterval(async()=>{let v=0;if(p2p()&&NL.pc)try{const r=await NL.pc.getStats();r.forEach(x=>{if(x.type==='candidate-pair'&&x.nominated&&x.state==='succeeded'){const a=r.get(x.localCandidateId),b=r.get(x.remoteCandidateId);v=(a&&a.candidateType==='relay')||(b&&b.candidateType==='relay')?1:0;}});}catch{}NL.rl=v;},3000);
 let stN=0;setInterval(async()=>{if(!G.on||!wsOk||G.ph==='home'||G.ph==='join')return;const rc=NL.rc||0;NL.rc=0;let ty='-';if(p2p()&&NL.pc)try{const r=await NL.pc.getStats();let pr=null;r.forEach(x=>{if(x.type==='candidate-pair'&&x.nominated&&x.state==='succeeded')pr=x;});if(pr){const a=r.get(pr.localCandidateId),b=r.get(pr.remoteCandidateId);ty=(a&&a.candidateType)+'/'+(b&&b.candidateType)+((a&&(a.address||a.ip)||'').includes(':')?'6':'4');}}catch{}
- try{ws.send(JSON.stringify({t:'stat',s:[G.host?'h':'g',p2p()?'direct':'server',Math.round(NL.lat*1000),Math.round(CK.jit),Math.round(CK.dl),NL.fps,rc/15|0,QG,TOUCH?1:0,ty,G.ph,VO.on?1:0].join(' ')}));}catch{}},15000);
-const hi=far=>{if(G.ph==='home')return;const i=G.me,o={u:G.uid,V:'7bd342',n:G.n[i],c:G.ch[i],w:G.w[i],pet:G.pet[i],h:G.hat[i],ar:G.ar[i],ab:G.ab[i],z:document.hidden};send(G.ph==='join'?{k:'who',u:G.uid}:G.host?{k:'L',...o,to:wU||partner,ph:G.ph,r:G.r,sd:G.sd,sv:SV,res:G.res,ml:G.ml,fg:G.fg,cup:G.cup,rst:G.rest,hv:HM.id===SV.id?HM.v:-2}:{k:'hi',...o},far===true);};
+ try{ws.send(JSON.stringify({t:'stat',s:[G.host?'h':'g',p2p()?'direct':ws.isNear&&ws.isNear()?'near':'server',Math.round(NL.lat*1000),Math.round(CK.jit),Math.round(CK.dl),NL.fps,rc/15|0,QG,TOUCH?1:0,ty,G.ph,VO.on?1:0].join(' ')}));}catch{}},15000);
+const hi=far=>{if(G.ph==='home')return;const i=G.me,o={u:G.uid,V:'944187',n:G.n[i],c:G.ch[i],w:G.w[i],pet:G.pet[i],h:G.hat[i],ar:G.ar[i],ab:G.ab[i],z:document.hidden};send(G.ph==='join'?{k:'who',u:G.uid}:G.host?{k:'L',...o,to:wU||partner,ph:G.ph,r:G.r,sd:G.sd,sv:SV,res:G.res,ml:G.ml,fg:G.fg,cup:G.cup,rst:G.rest,hv:HM.id===SV.id?HM.v:-2}:{k:'hi',...o},far===true);};
 setInterval(()=>{if(G.host&&SV&&HM.id!==SV.id&&G.ph!=='home'&&G.ph!=='join')loadH();hi();},1000);document.addEventListener('visibilitychange',hi);
 const clean=s=>String(s||'').replace(/[<>&"]/g,'').slice(0,12);
 const isW=w=>WP[w]?w:'bow';
 function who(d,i){G.n[i]=clean(d.n)||'Player '+(i+1);G.ch[i]=clamp(d.c|0,0,5);G.w[i]=isW(d.w);const hc=G.hat[i];G.pet[i]=PET[d.pet]?d.pet:'';G.hat[i]=HAT[d.h]?d.h:'';G.ar[i]=ARM[d.ar]?d.ar:'leaf';G.ab[i]=AB_[d.ab]?d.ab:'heal';G.z=!!d.z;heard();if(isle)isle.dirty=1;}
 function heard(){G.heard=performance.now();if(!G.on){G.on=true;if(G.ph==='isle'||G.ph==='cas'){G.solo=false;sfx('ding');toast((G.n[1-G.me]||'Your partner')+' is here');}ui();}}
 function onMsg(d){
- if((d.k==='L'||d.k==='hi')&&d.V!=='7bd342'&&!NL.old){NL.old=1;toast('Your partner has a different version. Both of you, please refresh the page');}
+ if((d.k==='L'||d.k==='hi')&&d.V!=='944187'&&!NL.old){NL.old=1;toast('Your partner has a different version. Both of you, please refresh the page');}
  if(d.k==='cn')return cineMsg(d);
  if(d.k==='vc'||d.k==='va')return voMsg(d);
  if(d.k==='L'){

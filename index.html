@@ -95,6 +95,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 setTimeout(()=>{if(!window.__apexReady){const b=document.getElementById('go');b.textContent="Couldn't load the 3D engine — check your connection and reload";}},20000);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script src="relay.js?v=1"></script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -1882,7 +1883,7 @@ async function dcIn(from,m){const p=MP.peers.get(from);if(!p||!dcOk()||!m||!(m.n
 // one packet for everyone, plus an echo of their clock so each side knows the delay without extra traffic
 function mpSendAll(now){const st=mpState();st.q=++DC.q;st.T=Math.round(now);if(dcOk())st.dc=1;let far=0,n=0;
   for(const p of MP.peers.values()){n++;if(dcOk()&&p.st&&p.st.dc&&MP.myId&&MP.myId<p.id&&!dcLive(p)&&(p.try||0)<4&&now-(p.at||-1e9)>8000&&[...MP.peers.values()].filter(dcLive).length<8)dcStart(p).catch(()=>{});
-    if(p.dc&&p.dc.readyState==='open'&&p.dc.bufferedAmount<2e4){st.e={[p.id]:[p.T||0,Math.round(now-(p.rt||now))]};try{p.dc.send(JSON.stringify(st));}catch(e){}}if(!dcLive(p))far++;}
+    if(p.dc&&p.dc.readyState==='open'&&p.dc.bufferedAmount<1400){st.e={[p.id]:[p.T||0,Math.round(now-(p.rt||now))]};try{p.dc.send(JSON.stringify(st));}catch(e){}}if(!dcLive(p))far++;}
   if(far||!n?now-DC.lastWs>62:now-DC.lastWs>450){DC.lastWs=now;st.e={};for(const p of MP.peers.values())if(!dcLive(p)&&p.T)st.e[p.id]=[p.T,Math.round(now-p.rt)];MP.send(st);}}
 // where the rider is now: their last known place carried forward by their own speed and the measured delay
 function mpClock(p,st){const now=performance.now(),T=+st.T;if(!(T>0))return;const o=now-T;p.off=p.off===undefined||Math.abs(o-p.off)>1500?o:Math.min(p.off+.4,o);p.T=T;p.rt=now;const e=st.e&&st.e[MP.myId];if(Array.isArray(e)&&e[0]>0){const r=now-e[0]-(+e[1]||0);if(r>=0&&r<3000)p.lat=p.lat===undefined?r/2:p.lat+(r/2-p.lat)*.12;}}
@@ -1893,7 +1894,7 @@ function mpLive(p,st,dt){const n=p.buf.length,b=p.buf[n-1],now=performance.now()
   p.rs+=(p.vs||0)*dt*go;const er=wrap(ts-p.rs);if(Math.abs(er)>30)p.rs=ts;else p.rs+=er*(1-Math.exp(-dt*6));p.rs=((p.rs%L)+L)%L;
   const k=1-Math.exp(-dt*9);p.rx+=(tx-p.rx)*k;p.rp+=(b.p-p.rp)*(1-Math.exp(-dt*12));p.rw+=(b.w-p.rw)*(1-Math.exp(-dt*12));
   st.s=p.rs;st.x=p.rx;st.pr=b.pr+wrap(p.rs-b.s);}
-function mpNetTxt(){let a=0,n=0,d=0;for(const p of MP.peers.values()){if(p.lat===undefined)continue;a+=p.lat;n++;if(dcLive(p))d++;}return n?'  ·  '+(d===n?'direct ':d?'mixed ':'via server ')+Math.round(a/n)+' ms':'';}
+function mpNetTxt(){let a=0,n=0,d=0;for(const p of MP.peers.values()){if(p.lat===undefined)continue;a+=p.lat;n++;if(dcLive(p))d++;}return n?'  ·  '+(d===n?'direct ':d?'mixed ':(MP.near&&MP.near()?'nearby relay ':'via server '))+Math.round(a/n)+' ms':'';}
 setInterval(()=>{if(MP.mode!=='ws'||!MP.connected||!MP.peers.size||!MP.raw)return;let l=0,n=0,d=0;for(const p of MP.peers.values()){if(p.lat!==undefined){l+=p.lat;n++;}if(dcLive(p))d++;}MP.raw({t:'stat',s:['gp',MP.peers.size,'direct',d,'lat',n?Math.round(l/n):-1,started?'on':'menu',MP.racing?'race':'free',CH.on?'police':ROOMS&&BR.on?'rooms':KT.on?'kart':'bike'].join(' ')});},15000);
 // ghosts
 function makeGhost(col,name){let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))%97;
@@ -1969,7 +1970,7 @@ async function mpConnect(code,create){
   }else{
     const proto=location.protocol==='https:'?'wss://':'ws://';const url=window.APEX_SERVER||(/^https?:$/.test(location.protocol)?proto+location.host+'/ws':null);
     if(!url){mpSetStatus('Open the website version to race with friends.');MP.code=null;return;}
-    mpSetStatus('Connecting…');let ws;try{ws=new WebSocket(url);}catch(e){mpSetStatus("Couldn't reach the race server.");return;}
+    mpSetStatus('Connecting…');let ws;try{ws=new(window.GameSocket||WebSocket)(url);MP.near=()=>!!ws.isNear&&ws.isNear();}catch(e){mpSetStatus("Couldn't reach the race server.");return;}
     MP.mode='ws';MP.send=d=>{if(ws.readyState===1)ws.send(JSON.stringify({t:'st',d}));};MP.raw=o=>{if(ws.readyState===1)ws.send(JSON.stringify(o));};MP.to=(id,d)=>MP.raw({t:'to',id,d});MP.leaveFn=()=>{try{ws.close();}catch(e){}};
     ws.onopen=()=>ws.send(JSON.stringify({t:'join',room:code}));
     ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(err){return;}if(m.t==='to')dcIn(String(m.id),m.d).catch(()=>{});else if(m.t==='ice'){const a=(Array.isArray(m.s)?m.s:[m.s]).filter(x=>x&&x.credential);if(a.length)DC.ice=[...DC.ice.filter(x=>!x.credential),...a];}else if(m.t==='hello'){MP.raw({t:'ice'});MP.myId=m.id;MP.connected=true;mpSetStatus((MP.host?'Room created':'Joined room')+' — you\'re connected. '+(MP.host?'Copy the invite link for your friends, then press Ride.':'Press Ride to go on track; you\'ll see everyone in the room.'));}else if(m.t==='st')mpOnState(String(m.id),m.d);else if(m.t==='left')mpOnLeft(String(m.id));else if(m.t==='full')mpSetStatus('That race is full (16 riders).');};

@@ -50,6 +50,7 @@ input[type=text]{background:rgba(255,255,255,.06);border:1px solid #4a3f35;borde
 <div class="scr" id="note"><div class="card"><h2 id="nt"></h2><p id="nb"></p><button class="b" id="nX">Put it down</button></div></div>
 <div class="scr" id="set"><div class="card"><h2>Settings</h2><label>Volume<input type="range" min="0" max="1" step=".05" data-s="vol"></label><label>Brightness<input type="range" min=".6" max="2.4" step=".1" data-s="br"></label><label>Look speed<input type="range" min=".3" max="2.5" step=".1" data-s="sen"></label><label>Partner's voice<input type="range" min="0" max="1.5" step=".1" data-s="vo"></label><label>Graphics<select data-s="q"><option value="auto">Automatic</option><option value="high">High</option><option value="mid">Medium</option><option value="low">Low</option></select></label><label><span>She hears your mic<small>Talking loudly when she is near gives you away</small></span><input type="checkbox" data-s="hear"></label><label><span>Direct connection<small>Less delay. Your partner's device can see your internet address</small></span><input type="checkbox" data-s="dir"></label><label>Head movement<input type="checkbox" data-s="bob"></label><label>Long hair on my character<input type="checkbox" data-s="hair"></label><p class="nk" style="font-size:15px">WASD walk, Shift run, C crouch, E use, F lamp, Space hold breath, M mic</p><div class="row"><button class="b go" id="sX">Continue</button><button class="b" id="sL">Leave the house</button></div><p style="font-size:13px">Figures based on "Zombie Woman" and "Zombie Nurse" by vinish.dev (CC BY 4.0), changed. Furniture and textures from Poly Haven (CC0).</p></div></div>
 <div id="toast" role="status"></div>
+<script src="relay.js?v=1"></script>
 <script type="module">
 import * as THREE from 'three';
 const AV='?v=1',clamp=(v,a,b)=>v<a?a:v>b?b:v,TOUCH=matchMedia('(pointer:coarse)').matches||/[?&]touch/.test(location.search);document.body.classList.add(TOUCH?'tc':'nt');
@@ -306,12 +307,13 @@ const enc=new TextEncoder(),b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=S
 const AZ='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',newCode=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(v=>AZ[v&31]).join('');
 async function keys(code){const b=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveBits']),d=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('peeche mat dekho'),iterations:120000,hash:'SHA-256'},b,384));N.room='SC'+[...d.slice(0,6)].map(v=>AZ[v&31]).join('');N.key=await crypto.subtle.importKey('raw',d.slice(16,48),'AES-GCM',false,['encrypt','decrypt']);}
 async function join(code){N.code=code;await keys(code);N.t0=performance.now();sock();}
-function sock(){if(!N.code)return;if(N.ws){N.ws.onclose=null;N.ws.close();}const w=N.ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');w.onopen=()=>w.send(JSON.stringify({t:'join',room:N.room}));
+function sock(){if(!N.code)return;if(N.ws){N.ws.onclose=null;N.ws.close();}const w=N.ws=new(window.GameSocket||WebSocket)((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');w.onopen=()=>w.send(JSON.stringify({t:'join',room:N.room}));
  w.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch{return;}if(m.t==='hello'){N.ok=true;w.send('{"t":"ice"}');}else if(m.t==='ice'){const a=(Array.isArray(m.s)?m.s:[m.s]).filter(x=>x&&x.credential);if(a.length)N.ice=[...N.ice.filter(x=>!x.credential),...a];}else if(m.t==='st'&&m.d)open_(m.d);else if(m.t==='full')toast('That room is full');};
  w.onclose=()=>{N.ok=false;setTimeout(()=>{if(N.code&&N.ws===w)sock();},1200);};}
 let oq=Promise.resolve(),iq_=Promise.resolve();
 function wsSend(o){if(!N.ok||N.ws.readyState!==1)return;const s=JSON.stringify(o);oq=oq.then(async()=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=await crypto.subtle.encrypt({name:'AES-GCM',iv},N.key,enc.encode(s));if(N.ws.readyState===1)N.ws.send(JSON.stringify({t:'st',d:{i:b64(iv),c:b64(new Uint8Array(c))}}));}).catch(()=>{});}
 function open_(d){if(typeof d.i!=='string'||typeof d.c!=='string'||d.c.length>3e4)return;iq_=iq_.then(async()=>{const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(d.i)},N.key,ub(d.c));got(JSON.parse(new TextDecoder().decode(p)),0);}).catch(()=>{});}
+const via=()=>dlive()?'Direct ':N.ws&&N.ws.isNear&&N.ws.isNear()?'Nearby relay ':'Via server ';
 const dlive=()=>!!N.dc&&N.dc.readyState==='open'&&performance.now()-N.drx<900,here=()=>performance.now()-N.heard<4000;
 function got(o,dir){if(!o||typeof o.u!=='string'||o.u===N.uid)return;const now=performance.now();if(N.pu&&o.u!==N.pu&&now-N.heard<6000)return;if(o.u!==N.pu){N.pu=o.u;N.rq=0;N.re=0;N.ev=[];N.en=0;N.tr=0;N.at=-1e9;dcEnd();if(G.on)resync();}
  N.heard=now;if(dir)N.drx=now;if(o.rt)return rtIn(o).catch(()=>{});if(!(o.q>0))return;const fresh=o.q>N.rq;
@@ -320,7 +322,7 @@ function got(o,dir){if(!o||typeof o.u!=='string'||o.u===N.uid)return;const now=p
 const emit=(...e)=>{N.ev.push([++N.en,...e]);if(N.ev.length>120)N.ev.shift();};
 let lastTx=0,lastWs=0;
 function tx(now){if(!N.code||now-lastTx<32)return;lastTx=now;const o={u:N.uid,q:++N.q,T:Math.round(now),ak:N.re,ev:N.ev.slice(0,24),...pk()};if(N.pT)o.e=[N.pT,Math.round(now-N.pr)];
- if(N.dc&&N.dc.readyState==='open'&&N.dc.bufferedAmount<2e4)try{N.dc.send(JSON.stringify(o));}catch{}
+ if(N.dc&&N.dc.readyState==='open'&&N.dc.bufferedAmount<1400)try{N.dc.send(JSON.stringify(o));}catch{}
  if(now-lastWs>(dlive()?500:here()?64:400)){lastWs=now;wsSend(o);}
  if(G.host&&N.pu&&here()&&!dlive()&&N.tr<5&&now-N.at>8000&&window.RTCPeerConnection&&ST.dir)rtGo().catch(()=>{});}
 function dcEnd(){for(const c of[N.dc,N.pc])try{c&&c.close();}catch{}N.dc=N.pc=N.tx=null;N.iq=[];N.drx=-1e9;}
@@ -331,7 +333,7 @@ async function rtGo(){N.tr++;N.at=performance.now();const id=Math.random().toStr
 async function rtIn(o){const b=o.b||{};if(!ST.dir)return;if(b.d&&b.d.type==='offer'){if(G.host)return;const p=pcNew(o.id);p.ondatachannel=e=>chan(e.channel);await p.setRemoteDescription(b.d);const t=p.getTransceivers()[0];if(t){t.direction='sendrecv';N.tx=t.sender;vFeed();}await p.setLocalDescription(await p.createAnswer());rtS(o.id,{d:{type:'answer',sdp:p.localDescription.sdp}});}
  else if(!N.pc||o.id!==N.id)return;else if(b.d)await N.pc.setRemoteDescription(b.d);else if(!N.pc.remoteDescription){N.iq.push(b.c);return;}else{await N.pc.addIceCandidate(b.c).catch(()=>{});return;}
  const q=N.iq;N.iq=[];for(const c of q)await N.pc.addIceCandidate(c).catch(()=>{});}
-setInterval(()=>{if(!N.ok||!G.on||!here())return;N.ws.send(JSON.stringify({t:'stat',s:['hv',dlive()?'direct':'server',Math.round(N.lat*1000),fpsN,TOUCH?'phone':'pc',V.on?'mic':'nomic',N.pc?N.pc.connectionState:'none'].join(' ')}));},15000);
+setInterval(()=>{if(!N.ok||!G.on||!here())return;N.ws.send(JSON.stringify({t:'stat',s:['hv',dlive()?'direct':via()[0]==='N'?'near':'server',Math.round(N.lat*1000),fpsN,TOUCH?'phone':'pc',V.on?'mic':'nomic',N.pc?N.pc.connectionState:'none'].join(' ')}));},15000);
 // ---- talking. The sound goes straight between the two of you, never through the server
 const V={on:false,tr:null,an:null,me:0,g:null,el:null,buf:new Float32Array(512)};
 const vFeed=()=>{if(N.tx)N.tx.replaceTrack(V.tr).catch(()=>{});};
@@ -617,7 +619,7 @@ let hT=0;function hud(){const p=me(),r=L.tgt;const a=G.on?Math.max(L.fr>0?Math.m
  $('bt').style.transform='scaleX('+L.bat+')';$('bat').classList.toggle('lo',L.bat<.2);$('stB').style.transform='scaleX('+L.sta+')';$('sta').style.opacity=L.sta<.98?1:0;const am=br&&h.st===7&&h.w===p.hid;$('air').classList.toggle('on',br&&(am||L.air<.98));$('airB').style.transform='scaleX('+L.air+')';$('airT').textContent=am?'Hold your breath':'Breath';$('tBr').classList.toggle('on',br);$('tBr').classList.toggle('hot',am);$('tTo').classList.toggle('act',!!p.tor);$('tCr').classList.toggle('act',!!p.cr);$('tU').classList.toggle('hot',!!r);
  const c=carry(G.me);const ct=c>=0?'Carrying '+THING[c][1]:'';if($('car').textContent!==ct)$('car').textContent=ct;hudMic();}
 function hudMic(){const m=$('mic');m.classList.toggle('on',V.on);m.classList.toggle('talk',V.on&&V.me>.03);m.style.display=G.solo?'none':'';m.setAttribute('aria-label',V.on?'Turn the mic off':'Turn the mic on');}
-function tick1(){const e=$('net');const t=G.on&&!G.solo?(here()?(dlive()?'Direct ':'Via server ')+Math.round(N.lat*1000)+' ms · '+fpsN+' fps':'Waiting for '+N.name):G.on?fpsN+' fps':'';if(e.textContent!==t)e.textContent=t;lobby();}
+function tick1(){const e=$('net');const t=G.on&&!G.solo?(here()?via()+Math.round(N.lat*1000)+' ms · '+fpsN+' fps':'Waiting for '+N.name):G.on?fpsN+' fps':'';if(e.textContent!==t)e.textContent=t;lobby();}
 function theEnd(){if(!G.on)return;const w=G.win,mn=Math.floor(G.t/60),s=Math.round(G.t%60);G.on=false;document.body.classList.remove('play');if(document.pointerLockElement)document.exitPointerLock();$('eT').textContent=w===1?'You did not look back':w===2?'She came home with you':'Nobody came to ask about you';const lk=G.look[G.me],lo=G.look[1-G.me];
  $('eS').textContent=w===1?'The gate closed behind you. The anklets stopped at the doorstep.':w===2?(G.solo||lk&&!lo?'You looked back.':lk&&lo?'You both looked back.':N.name+' looked back.')+' Tonight, when someone calls your name from the other room, do not answer.':'In the morning the gate was open and the house was empty. There are now '+(G.solo?'two chairs':'three chairs')+' in the bride\'s room.';
  $('eI').textContent=mn+' min '+s+' s  ·  '+G.nb+' blackouts  ·  caught '+G.nc+' times  ·  '+DIFF[G.df].n;$('eA').style.display=G.host||G.solo?'':'none';$('eW').style.display=G.host||G.solo?'none':'';$('endS').classList.add('on');sessionStorage.removeItem('hv_on');snd(w===1?'item':'hum',{v:.8});snd('v_saath',{v:w===2?1:0,t:1.6});}

@@ -88,6 +88,9 @@ wss.on('connection', (ws, req) => {
       leave(ws);
       let r = rooms.get(code);
       if (!r) { r = new Map(); rooms.set(code, r); }
+      // a player keeps the same name tag on both relays; only the one who made it can take it back
+      const id = typeof m.id === 'string' && /^[a-z0-9]{10,16}$/.test(m.id) && typeof m.k === 'string' && m.k.length >= 10 ? m.id : '';
+      if (id) { const o = r.get(id); if (!o) { ws.id = id; ws.k = m.k; } else if (o.k === m.k) { o.room = null; r.delete(id); o.close(); ws.id = id; ws.k = m.k; } }
       if (r.size >= MAX_PER_ROOM) { ws.send(JSON.stringify({ t: 'full' })); return; }
       r.set(ws.id, ws); ws.room = code;
       ws.send(JSON.stringify({ t: 'hello', id: ws.id }));

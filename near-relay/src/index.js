@@ -1,7 +1,7 @@
 // Small game relay that runs close to the players. It passes messages between people in the same room and keeps nothing.
 import { DurableObject } from 'cloudflare:workers';
 const SITES = new Set(['https://18-219-6-7.sslip.io', 'http://18.219.6.7']);
-const PLACES = ['me', 'apac', 'apac-se', 'apac-ne', 'weur', 'eeur', 'afr', 'oc'], HOME = 'apac';
+const PLACES = ['me', 'apac', 'apac-se', 'apac-ne', 'weur', 'eeur', 'afr', 'oc'], HOME = 'weur';
 const MAX = 16, PER_SEC = 90;
 export default {
   async fetch(req, env) {
